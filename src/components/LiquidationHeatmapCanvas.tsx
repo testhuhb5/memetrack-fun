@@ -85,6 +85,14 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
   const [candles, setCandles] = useState<Candle[]>([]);
   const [candlesLive, setCandlesLive] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [visibleBars, setVisibleBars] = useState<number>(96);
+  const [viewEndOffset, setViewEndOffset] = useState<number>(0);
+  const [lockedY, setLockedY] = useState<boolean>(true);
+  const dragRef = useRef<{ active: boolean; startX: number; startOffset: number }>({
+    active: false,
+    startX: 0,
+    startOffset: 0,
+  });
   const t = getT(lang).canvas;
   const dateLocale = LOCALE_MAP[lang] || 'en-US';
   const [hoverInfo, setHoverInfo] = useState<{
@@ -108,6 +116,8 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       if (!cancelled) {
         setCandles(res.candles);
         setCandlesLive(res.isLive);
+        setViewEndOffset(0);
+        setVisibleBars(Math.min(96, res.candles.length || 96));
         setLoading(false);
       }
     });
@@ -267,25 +277,56 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       const plotW = Math.max(120, width - leftScaleW - rightAxisW);
       const plotH = Math.max(120, cssHeight - topPad - bottomAxisH);
 
+      // Viewport slice for TradingView-style pan & zoom
+      const totalCols = model.cols;
+      const clampedVis = Math.max(20, Math.min(totalCols, visibleBars));
+      const maxOffset = Math.max(0, totalCols - clampedVis);
+      const safeOffset = Math.max(0, Math.min(maxOffset, viewEndOffset));
+      const endIdx = totalCols - safeOffset;
+      const startIdx = Math.max(0, endIdx - clampedVis);
+      const visCols = Math.max(1, endIdx - startIdx);
+
+      // Compute Y bounds (locked across all loaded history or fitted to visible range)
+      let pLow = model.pLow;
+      let pHigh = model.pHigh;
+      let pSpan = model.pSpan;
+      if (!lockedY) {
+        let vMin = Infinity;
+        let vMax = -Infinity;
+        for (let c = startIdx; c < endIdx; c++) {
+          if (candles[c].low < vMin) vMin = candles[c].low;
+          if (candles[c].high > vMax) vMax = candles[c].high;
+        }
+        const vPad = (vMax - vMin) * 0.22 || vMax * 0.04;
+        pLow = Math.max(0, vMin - vPad);
+        pHigh = vMax + vPad;
+        pSpan = pHigh - pLow || 1;
+      }
+
       // 1. Deep terminal obsidian background
       ctx.fillStyle = '#060810';
       ctx.fillRect(0, 0, width, cssHeight);
 
-      // 2. Render 2D thermal liquidation heatmap cells
-      const colW = plotW / model.cols;
-      const binH = plotH / model.bins;
+      // 2. Render 2D thermal liquidation heatmap cells for visible range
+      const colW = plotW / visCols;
+      const fullBinH = plotH / model.bins;
 
-      for (let c = 0; c < model.cols; c++) {
-        const x = plotX + c * colW;
+      for (let vc = 0; vc < visCols; vc++) {
+        const c = startIdx + vc;
+        const x = plotX + vc * colW;
         for (let b = 0; b < model.bins; b++) {
           const val = model.grid[c * model.bins + b];
-          // Non-linear power curve makes liquidity bands pop like CoinGlass
           const norm = Math.pow(val / model.maxCell, 0.58);
           if (norm < 0.03) continue;
+          const binLowPrice = model.pLow + (b / model.bins) * model.pSpan;
+          const binHighPrice = model.pLow + ((b + 1) / model.bins) * model.pSpan;
+          if (binHighPrice < pLow || binLowPrice > pHigh) continue;
+          const yTop = plotY + plotH - ((binHighPrice - pLow) / pSpan) * plotH;
+          const yBot = plotY + plotH - ((binLowPrice - pLow) / pSpan) * plotH;
+          const cellH = Math.max(1, yBot - yTop);
           const [r, g, bl] = samplePalette(norm, palette);
           ctx.fillStyle = `rgb(${r},${g},${bl})`;
-          const y = plotY + plotH - (b + 1) * binH;
-          ctx.fillRect(x, y, Math.ceil(colW) + 0.4, Math.ceil(binH) + 0.4);
+          ctx.fillRect(x, yTop, Math.ceil(colW) + 0.4, Math.ceil(cellH) + 0.4);
         }
       }
 
@@ -300,7 +341,7 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       for (let i = 0; i <= yTicks; i++) {
         const frac = i / yTicks;
         const py = plotY + plotH - frac * plotH;
-        const pVal = model.pLow + frac * model.pSpan;
+        const pVal = pLow + frac * pSpan;
         ctx.beginPath();
         ctx.moveTo(plotX, py);
         ctx.lineTo(plotX + plotW, py);
@@ -312,22 +353,22 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
 
       // 4. Bottom volume histogram (subtle translucent)
       const volMaxH = plotH * 0.14;
-      for (let c = 0; c < model.cols; c++) {
-        const candle = candles[c];
+      for (let vc = 0; vc < visCols; vc++) {
+        const candle = candles[startIdx + vc];
         const vh = (candle.volume / (model.maxVol || 1)) * volMaxH;
-        const vx = plotX + c * colW + colW * 0.15;
+        const vx = plotX + vc * colW + colW * 0.15;
         const vw = Math.max(1.5, colW * 0.7);
         ctx.fillStyle = candle.close >= candle.open ? 'rgba(16,185,129,0.22)' : 'rgba(244,63,94,0.22)';
         ctx.fillRect(vx, plotY + plotH - vh, vw, vh);
       }
 
       // 5. Real OHLC Candlesticks overlaid cleanly
-      const priceToY = (p: number) => plotY + plotH - ((p - model.pLow) / model.pSpan) * plotH;
-      const bodyW = Math.max(2, Math.min(9, colW * 0.62));
+      const priceToY = (p: number) => plotY + plotH - ((p - pLow) / pSpan) * plotH;
+      const bodyW = Math.max(2, Math.min(11, colW * 0.62));
 
-      for (let c = 0; c < model.cols; c++) {
-        const candle = candles[c];
-        const cx = plotX + (c + 0.5) * colW;
+      for (let vc = 0; vc < visCols; vc++) {
+        const candle = candles[startIdx + vc];
+        const cx = plotX + (vc + 0.5) * colW;
         const yHigh = priceToY(candle.high);
         const yLow = priceToY(candle.low);
         const yOpen = priceToY(candle.open);
@@ -348,7 +389,7 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       }
 
       // 6. Current Spot Price dashed line + highlighted axis badge
-      const spotY = priceToY(model.spot);
+      const spotY = Math.max(plotY, Math.min(plotY + plotH, priceToY(model.spot)));
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = '#FACC15';
@@ -365,16 +406,17 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       ctx.font = 'bold 11px "JetBrains Mono", monospace';
       ctx.fillText(formatAxisPrice(model.spot), plotX + plotW + 7, spotY);
 
-      // 7. Right-edge horizontal Liquidation Profile overlay (inside right side of plot)
+      // 7. Right-edge horizontal Liquidation Profile overlay
       const profMaxW = Math.min(54, plotW * 0.08);
       for (let b = 0; b < model.bins; b++) {
         const val = model.profile[b];
         const barW = (val / model.maxProfile) * profMaxW;
         if (barW < 1) continue;
         const bp = model.pLow + ((b + 0.5) / model.bins) * model.pSpan;
-        const by = plotY + plotH - (b + 1) * binH;
+        if (bp < pLow || bp > pHigh) continue;
+        const by = plotY + plotH - ((bp - pLow) / pSpan) * plotH - fullBinH / 2;
         ctx.fillStyle = bp >= model.spot ? 'rgba(250, 204, 21, 0.55)' : 'rgba(45, 212, 191, 0.55)';
-        ctx.fillRect(plotX + plotW - barW, by, barW, Math.max(1.5, binH - 0.5));
+        ctx.fillRect(plotX + plotW - barW, by, barW, Math.max(1.5, fullBinH - 0.5));
       }
 
       // 8. Left thermal color-scale legend bar
@@ -400,10 +442,10 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       ctx.textAlign = 'center';
       ctx.fillStyle = '#64748B';
       ctx.font = '10px "JetBrains Mono", monospace';
-      const xStep = Math.max(1, Math.floor(model.cols / 6));
-      for (let c = 0; c < model.cols; c += xStep) {
-        const cx = plotX + (c + 0.5) * colW;
-        const dt = new Date(candles[c].time);
+      const xStep = Math.max(1, Math.floor(visCols / 6));
+      for (let vc = 0; vc < visCols; vc += xStep) {
+        const cx = plotX + (vc + 0.5) * colW;
+        const dt = new Date(candles[startIdx + vc].time);
         const label =
           timeframe === '30d' || timeframe === '7d'
             ? dt.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric' })
@@ -441,7 +483,22 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
     const ro = new ResizeObserver(render);
     ro.observe(container);
     return () => ro.disconnect();
-  }, [model, candles, palette, height, hoverInfo, timeframe, dateLocale]);
+  }, [model, candles, palette, height, hoverInfo, timeframe, dateLocale, visibleBars, viewEndOffset, lockedY]);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    dragRef.current = { active: true, startX: e.clientX, startOffset: viewEndOffset };
+  };
+
+  const handleMouseUp = () => {
+    dragRef.current.active = false;
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    if (!model) return;
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 12 : -12;
+    setVisibleBars((prev) => Math.max(20, Math.min(model.cols, prev + delta)));
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!model || !canvasRef.current || !containerRef.current) return;
@@ -456,14 +513,47 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
     const plotW = Math.max(120, containerRef.current.clientWidth - leftScaleW - rightAxisW);
     const plotH = Math.max(120, height - topPad - bottomAxisH);
 
+    const totalCols = model.cols;
+    const clampedVis = Math.max(20, Math.min(totalCols, visibleBars));
+    const maxOffset = Math.max(0, totalCols - clampedVis);
+
+    if (dragRef.current.active) {
+      const dx = e.clientX - dragRef.current.startX;
+      const barShift = Math.round((dx / plotW) * clampedVis);
+      setViewEndOffset(Math.max(0, Math.min(maxOffset, dragRef.current.startOffset + barShift)));
+      return;
+    }
+
     if (x < leftScaleW || x > leftScaleW + plotW || y < topPad || y > topPad + plotH) {
       setHoverInfo(null);
       return;
     }
 
-    const col = Math.min(model.cols - 1, Math.max(0, Math.floor(((x - leftScaleW) / plotW) * model.cols)));
-    const bin = Math.min(model.bins - 1, Math.max(0, Math.floor(((topPad + plotH - y) / plotH) * model.bins)));
-    const price = model.pLow + ((bin + 0.5) / model.bins) * model.pSpan;
+    const safeOffset = Math.max(0, Math.min(maxOffset, viewEndOffset));
+    const endIdx = totalCols - safeOffset;
+    const startIdx = Math.max(0, endIdx - clampedVis);
+    const visCols = Math.max(1, endIdx - startIdx);
+
+    let pLow = model.pLow;
+    let pHigh = model.pHigh;
+    let pSpan = model.pSpan;
+    if (!lockedY) {
+      let vMin = Infinity;
+      let vMax = -Infinity;
+      for (let c = startIdx; c < endIdx; c++) {
+        if (candles[c].low < vMin) vMin = candles[c].low;
+        if (candles[c].high > vMax) vMax = candles[c].high;
+      }
+      const vPad = (vMax - vMin) * 0.22 || vMax * 0.04;
+      pLow = Math.max(0, vMin - vPad);
+      pHigh = vMax + vPad;
+      pSpan = pHigh - pLow || 1;
+    }
+
+    const vc = Math.min(visCols - 1, Math.max(0, Math.floor(((x - leftScaleW) / plotW) * visCols)));
+    const col = startIdx + vc;
+    const price = pLow + ((topPad + plotH - y) / plotH) * pSpan;
+    const bin = Math.min(model.bins - 1, Math.max(0, Math.floor(((price - model.pLow) / model.pSpan) * model.bins)));
     const liqUsd = model.grid[col * model.bins + bin];
 
     setHoverInfo({
@@ -551,7 +641,45 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
             <option value="Hyperliquid">Hyperliquid</option>
           </select>
 
-          {/* Thermal Palette */}
+          {/* Thermal Palette + TradingView Zoom / Lock Y Controls */}
+          <button
+            type="button"
+            onClick={() => setVisibleBars((v) => Math.max(20, v - 20))}
+            className="px-2 py-1 text-[11px] font-mono bg-[#060810] border border-[#1B2436] text-slate-300 hover:border-emerald-500 rounded cursor-pointer"
+            title="Zoom In"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisibleBars((v) => Math.min(candles.length || 360, v + 20))}
+            className="px-2 py-1 text-[11px] font-mono bg-[#060810] border border-[#1B2436] text-slate-300 hover:border-emerald-500 rounded cursor-pointer"
+            title="Zoom Out"
+          >
+            -
+          </button>
+          <button
+            type="button"
+            onClick={() => setLockedY((y) => !y)}
+            className={`px-2 py-1 text-[11px] font-mono border rounded cursor-pointer ${
+              lockedY ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400' : 'bg-[#060810] border-[#1B2436] text-slate-300'
+            }`}
+            title="Toggle Locked Price Axis"
+          >
+            {lockedY ? 'Lock Y' : 'Auto Y'}
+          </button>
+          {viewEndOffset > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setViewEndOffset(0);
+                setVisibleBars(Math.min(96, candles.length || 96));
+              }}
+              className="px-2 py-1 text-[11px] font-mono bg-sky-500/15 border border-sky-500/40 text-sky-300 rounded cursor-pointer"
+            >
+              Latest →
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setPalette(palette === 'coinglass' ? 'memetrack' : 'coinglass')}
@@ -616,12 +744,18 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
         )}
         <canvas
           ref={canvasRef}
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUp}
           onMouseMove={handleMouseMove}
-          onMouseLeave={() => setHoverInfo(null)}
-          className="block w-full h-full cursor-crosshair"
+          onMouseLeave={() => {
+            handleMouseUp();
+            setHoverInfo(null);
+          }}
+          onWheel={handleWheel}
+          className="block w-full h-full cursor-crosshair select-none"
         />
 
-        {/* Floating Crosshair Inspector HUD */}
+        {/* Floating Crosshair Inspector HUD (OHLCV + Liq Pool) */}
         {hoverInfo && (
           <div
             className="pointer-events-none absolute top-3 left-16 px-3 py-2 rounded border border-[#243047] bg-[#0B101C]/95 text-[11px] font-mono tabular-nums shadow-xl space-y-0.5"
@@ -634,6 +768,9 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
                 minute: '2-digit',
                 hour12: false,
               })}
+            </div>
+            <div className="text-slate-300 text-[10.5px]">
+              O {formatPrice(hoverInfo.candle.open)} · H {formatPrice(hoverInfo.candle.high)} · L {formatPrice(hoverInfo.candle.low)} · C {formatPrice(hoverInfo.candle.close)}
             </div>
             <div className="text-white font-semibold">
               {t.priceLevel}: {formatPrice(hoverInfo.price)}

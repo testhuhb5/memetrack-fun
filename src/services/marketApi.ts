@@ -332,11 +332,11 @@ export type HeatmapTimeframe = '12h' | '24h' | '3d' | '7d' | '30d';
 const NON_BINANCE_SPOT = new Set(['BRETT', 'POPCAT', 'SPX', 'FARTCOIN', 'MOG', 'KAS', 'HYPE']);
 
 const TIMEFRAME_BINANCE: Record<HeatmapTimeframe, { interval: string; limit: number; stepMs: number }> = {
-  '12h': { interval: '15m', limit: 64, stepMs: 15 * 60 * 1000 },
-  '24h': { interval: '15m', limit: 96, stepMs: 15 * 60 * 1000 },
-  '3d': { interval: '1h', limit: 72, stepMs: 60 * 60 * 1000 },
-  '7d': { interval: '2h', limit: 84, stepMs: 2 * 60 * 60 * 1000 },
-  '30d': { interval: '8h', limit: 90, stepMs: 8 * 60 * 60 * 1000 },
+  '12h': { interval: '15m', limit: 360, stepMs: 15 * 60 * 1000 },
+  '24h': { interval: '15m', limit: 360, stepMs: 15 * 60 * 1000 },
+  '3d': { interval: '1h', limit: 360, stepMs: 60 * 60 * 1000 },
+  '7d': { interval: '2h', limit: 360, stepMs: 2 * 60 * 60 * 1000 },
+  '30d': { interval: '8h', limit: 320, stepMs: 8 * 60 * 60 * 1000 },
 };
 
 function generateFallbackCandles(asset: MarketAsset, timeframe: HeatmapTimeframe): Candle[] {
