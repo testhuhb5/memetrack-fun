@@ -1,0 +1,33 @@
+# MemeTrack (memetrack.fun)
+
+> Institutional crypto & memecoin derivatives terminal: live 2D OHLC Liquidation Heatmaps, MemeTrack liquidity treemaps, multi-exchange funding arbitrage matrices, open interest trackers, live DEX screener, and 8 interactive trading calculators covering Top 100 cryptocurrencies.
+
+## Flagship Analytics Terminals
+- [Crypto Liquidation Heatmap](https://memetrack.fun/liquidation-heatmap): Interactive 2D thermal liquidation heatmap across 10x–100x leverage pools for BTC, ETH, SOL, XRP, DOGE, PEPE, WIF, and Top 100 perpetual contracts.
+- [MemeTrack Liquidity Heatmap](https://memetrack.fun/heatmap): Proportional treemap sized by Market Cap, 24h Volume, or Open Interest.
+- [Perpetual Funding Rate Matrix](https://memetrack.fun/funding-rates): Compare 8-hour funding rates and carry APR spreads across Binance, Bybit, OKX, Bitget, and Hyperliquid.
+- [Open Interest & Long/Short Ratio](https://memetrack.fun/open-interest): Exchange open interest dominance and account long/short bias across Top 100 markets.
+- [Live Multi-Chain DEX Screener](https://memetrack.fun/screener): Real-time Raydium, Uniswap, and Aerodrome pool scanner via DexScreener.
+
+## Trading Calculators & Risk Tools
+- [Liquidation Price Calculator](https://memetrack.fun/tools/liquidation-calculator)
+- [Position Size & Risk-Reward Calculator](https://memetrack.fun/tools/position-size-calculator)
+- [Perpetual Futures PnL & ROE Calculator](https://memetrack.fun/tools/pnl-calculator)
+- [Memecoin Market Cap Comparison Simulator](https://memetrack.fun/tools/market-cap-comparator)
+- [DCA & Average Entry Price Calculator](https://memetrack.fun/tools/dca-calculator)
+- [Funding Fee & Carry Arbitrage Calculator](https://memetrack.fun/tools/funding-fee-calculator)
+- [DEX LP Impermanent Loss Simulator](https://memetrack.fun/tools/impermanent-loss-calculator)
+- [On-Chain DEX Liquidity & Wash-Volume Auditor](https://memetrack.fun/tools/token-safety-checklist)
+
+## Research Playbooks & Glossary
+- [Crypto Derivatives & DEX Glossary](https://memetrack.fun/glossary)
+- [How to Read Crypto Liquidation Heatmaps](https://memetrack.fun/guides/liquidation-heatmap-strategy)
+- [Funding Rate Arbitrage Explained](https://memetrack.fun/guides/funding-rate-arbitrage)
+- [Open Interest vs Price Divergences](https://memetrack.fun/guides/open-interest-divergences)
+- [Solana vs Ethereum Memecoin Liquidity Cycles](https://memetrack.fun/guides/memecoin-liquidity-cycles)
+- [Position Sizing & Leverage Math](https://memetrack.fun/guides/position-sizing-perps)
+- [Spotting Wash Trading & Rug Risks on DEXs](https://memetrack.fun/guides/dex-rug-risk-metrics)
+
+## Coin-Specific Liquidation Heatmap & Token Pages (Top 100+)
+- Dedicated Coin Liquidation Heatmaps: `https://memetrack.fun/liquidation-heatmap/{symbol}` (e.g., `/liquidation-heatmap/btc`, `/liquidation-heatmap/eth`, `/liquidation-heatmap/sol`, `/liquidation-heatmap/xrp`, `/liquidation-heatmap/doge`, `/liquidation-heatmap/pepe`, `/liquidation-heatmap/wif`, `/liquidation-heatmap/sui`, `/liquidation-heatmap/hype`, `/liquidation-heatmap/trump`, `/liquidation-heatmap/bonk`).
+- Full Token Derivatives Profiles: `https://memetrack.fun/token/{symbol}` across Top 100 cryptocurrencies and memecoins with Open Interest, multi-exchange funding rates, and 24h liquidations.

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://memetrack.fun/sitemap.xml
+# GEO AI Crawler Index: https://memetrack.fun/llms.txt

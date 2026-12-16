@@ -1,0 +1,6 @@
+{
+  "name": "MemeTrack — Crypto Heatmaps, Derivatives & Trading Tools",
+  "description": "Real-time memecoin and crypto derivatives analytics, TraderMap liquidity heatmaps, liquidation clusters, funding rate matrices, DEX screener, and 8 interactive trading calculators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

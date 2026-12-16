@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="mt-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1222" />
+      <stop offset="100%" stop-color="#05070D" />
+    </linearGradient>
+    <linearGradient id="mt-bar" x1="16" y1="48" x2="48" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="65%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#FACC15" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#mt-bg)" stroke="#1E293B" stroke-width="2" />
+  <path d="M14 44 L24 31 L34 37 L49 18" stroke="url(#mt-bar)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="15" y="37" width="6" height="13" rx="2" fill="#10B981" fill-opacity="0.9" />
+  <rect x="25" y="27" width="6" height="23" rx="2" fill="#2DD4BF" fill-opacity="0.9" />
+  <rect x="35" y="31" width="6" height="19" rx="2" fill="#10B981" fill-opacity="0.8" />
+  <rect x="45" y="18" width="6" height="32" rx="2" fill="#FACC15" />
+  <circle cx="49" cy="18" r="3.5" fill="#FACC15" />
+</svg>

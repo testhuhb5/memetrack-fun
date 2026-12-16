@@ -1,0 +1,63 @@
+name: Auto-Update MemeTrack.fun (Pulse + GSC/GEO Agents + Build + IndexNow)
+
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Fetch daily crypto & liquidation pulse
+        run: node scripts/auto-pulse.mjs
+
+      - name: Run Google Search Console Growth Agent
+        env:
+          GSC_OAUTH_JSON: ${{ secrets.GSC_OAUTH_JSON }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/gsc-growth-agent.mjs
+
+      - name: Run SEO/GEO Evergreen Brief Agent (every 2 days)
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.run_number % 2) == 0 }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/seo-geo-agent.mjs
+
+      - name: Build & prerender static SEO/GEO site
+        run: npm run build
+
+      - name: Commit updated pulse, briefs & GSC insights
+        run: |
+          git config user.name "memetrack-bot"
+          git config user.email "bot@memetrack.fun"
+          git add public/data/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: daily pulse & SEO/GEO briefs ($(date -u +%Y-%m-%d))"
+            git push
+          fi
+
+      - name: Deploy to Netlify (when NETLIFY_AUTH_TOKEN is set)
+        if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' }}
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: cc6266ac-1f3e-4230-8bd9-c4b642acdb20
+        run: npx netlify-cli deploy --prod --dir=dist --site="$NETLIFY_SITE_ID"
+
+      - name: Ping IndexNow (Bing / Yandex / AI Search)
+        run: node scripts/ping-indexnow.mjs
