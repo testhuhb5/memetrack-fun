@@ -72,6 +72,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     {
       heading: t.nav.suiteGroup,
       items: [
+        { label: 'Prop Firms', path: '/prop-firms', icon: ShieldAlert },
         { label: t.nav.calculators, path: '/tools', icon: Calculator },
         { label: t.nav.academy, path: '/academy', icon: BookOpen },
         { label: t.nav.glossary, path: '/glossary', icon: BookOpen },

@@ -49,6 +49,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, lang }) => {
               <li><a href="/funding-rates" onClick={(e) => handleLink(e, '/funding-rates')} className="hover:text-emerald-500 transition-colors">{t.nav.fundingMatrix}</a></li>
               <li><a href="/open-interest" onClick={(e) => handleLink(e, '/open-interest')} className="hover:text-emerald-500 transition-colors">{t.nav.openInterest}</a></li>
               <li><a href="/screener" onClick={(e) => handleLink(e, '/screener')} className="hover:text-emerald-500 transition-colors">{t.nav.dexScreener}</a></li>
+              <li><a href="/prop-firms" onClick={(e) => handleLink(e, '/prop-firms')} className="hover:text-emerald-500 transition-colors font-semibold text-emerald-400">Prop Firms</a></li>
             </ul>
           </div>
 

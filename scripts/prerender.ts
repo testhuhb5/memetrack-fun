@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { GUIDES_CATALOG, TOOLS_CATALOG } from '../src/data/contentHub';
+import { MEMETRACK_PROP_FIRMS } from '../src/data/propFirms';
 import { SEED_MARKET_ASSETS } from '../src/data/seedMarket';
 
 const DIST_DIR = path.resolve('dist');
@@ -477,6 +478,55 @@ function main() {
       sm = sm.replace('</urlset>', `${extraUrls}\n</urlset>`);
       fs.writeFileSync(sitemapPath, sm, 'utf8');
     }
+  }
+
+  // Prop Firms Hub + /prop-firms/<slug> + /what-is-<firm> pages
+  const propHubTable = `
+<section style="margin-top:16px;padding:16px;border:1px solid #1b2436;border-radius:14px;background:#0b0f19;overflow-x:auto;">
+  <h2 style="margin:0 0 10px;font-size:17px;color:#fff;">Verified Crypto &amp; Memecoin Prop Firms (2026)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <thead><tr style="border-bottom:1px solid #1b2436;color:#94a3b8;text-align:left;"><th style="padding:8px;">Firm</th><th style="padding:8px;">Drawdown</th><th style="padding:8px;">Split</th><th style="padding:8px;">Promo</th><th style="padding:8px;">Guide</th></tr></thead>
+    <tbody>
+      ${MEMETRACK_PROP_FIRMS.map((f) => `<tr style="border-bottom:1px solid #1b2436;"><td style="padding:8px;"><strong>${esc(f.name)}</strong></td><td style="padding:8px;color:#34d399;">${esc(f.drawdownType)}</td><td style="padding:8px;">${esc(f.profitSplit)}</td><td style="padding:8px;"><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></td><td style="padding:8px;"><a href="/${esc(f.whatIsSlug)}" style="color:#38bdf8;">What Is ${esc(f.name)}?</a></td></tr>`).join('')}
+    </tbody>
+  </table>
+</section>`;
+
+  writeRoute(
+    '/prop-firms',
+    'Best Static Drawdown Crypto & Memecoin Prop Firms (2026) — MemeTrack',
+    'Compare Bungee Exchange (10% off CHILL), Vest Markets (10% off TRADERMAP), Breakout Prop (5% off CHILL), and FTMO (20% off TRADERMAP) plus Challenge ROI Calculator.',
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Crypto & Memecoin Prop Firms', url: `${SITE_URL}/prop-firms` },
+    `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">Best Static Drawdown Crypto Prop Firms for Liquidation Traders</h1><p style="color:#94a3b8;">Compare static-drawdown crypto perpetual prop firms and calculate evaluation ROI.</p>${propHubTable}`,
+  );
+
+  const propSitemapExtra: string[] = [
+    `  <url><loc>${SITE_URL}/prop-firms</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
+  ];
+  for (const f of MEMETRACK_PROP_FIRMS) {
+    const fBody = `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">${esc(f.name)} Review &amp; ${esc(f.discountBadge)} Code (${esc(f.promoCode)})</h1><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} with code ${esc(f.promoCode)} →</a></p><ul>${f.keyRules.map((r) => `<li style="color:#94a3b8;">${esc(r)}</li>`).join('')}</ul>`;
+    const fLd = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: f.faqs.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a } })),
+    };
+    writeRoute(`/prop-firms/${f.slug}`, `${f.name} Review & Promo Code (${f.promoCode}) — MemeTrack`, f.whatIsSummary, fLd, fBody);
+    writeRoute(
+      `/${f.whatIsSlug}`,
+      `What Is ${f.name}? Rules, Drawdown & ${f.discountBadge} Code — MemeTrack`,
+      f.whatIsSummary,
+      fLd,
+      `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">What Is ${esc(f.name)}?</h1><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></p>`,
+    );
+    propSitemapExtra.push(`  <url><loc>${SITE_URL}/prop-firms/${esc(f.slug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
+    propSitemapExtra.push(`  <url><loc>${SITE_URL}/${esc(f.whatIsSlug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
+  }
+
+  const smPath = path.join(DIST_DIR, 'sitemap.xml');
+  if (fs.existsSync(smPath)) {
+    let smText = fs.readFileSync(smPath, 'utf8');
+    smText = smText.replace('</urlset>', `${propSitemapExtra.join('\n')}\n</urlset>`);
+    fs.writeFileSync(smPath, smText, 'utf8');
   }
 
   console.log(`Prerendered ${count} static SEO/GEO HTML pages in ${DIST_DIR}`);

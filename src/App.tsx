@@ -13,7 +13,9 @@ import { AcademyPage } from './pages/AcademyPage';
 import { DerivativesPage } from './pages/DerivativesPage';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { HomePage } from './pages/HomePage';
+import { PropFirmsPage } from './pages/PropFirmsPage';
 import { ScreenerPage } from './pages/ScreenerPage';
+import { MEMETRACK_PROP_FIRMS } from './data/propFirms';
 import { TokenDetailPage } from './pages/TokenDetailPage';
 import { ToolDetailPage } from './pages/ToolDetailPage';
 import { ToolsHubPage } from './pages/ToolsHubPage';
@@ -289,6 +291,33 @@ export default function App() {
         description: t.seo.academyDesc,
         path: '/academy',
       });
+    } else if (pathname === '/prop-firms') {
+      applySeo({
+        title: 'Best Static Drawdown Crypto & Memecoin Prop Firms (2026) | MemeTrack',
+        description: 'Compare Bungee Exchange (10% off CHILL), Vest Markets (10% off TRADERMAP), Breakout Prop (5% off CHILL), and FTMO (20% off) plus Challenge ROI Calculator.',
+        path: '/prop-firms',
+      });
+    } else if (pathname.startsWith('/prop-firms/')) {
+      const fSlug = pathname.replace('/prop-firms/', '');
+      const firm = MEMETRACK_PROP_FIRMS.find((f) => f.slug === fSlug);
+      applySeo({
+        title: firm ? `${firm.name} Review & ${firm.discountBadge} Code (${firm.promoCode}) | MemeTrack` : 'Prop Firms | MemeTrack',
+        description: firm?.whatIsSummary || 'Crypto prop firm rules and discount codes.',
+        path: pathname,
+        faqs: firm?.faqs,
+      });
+    } else if (pathname.startsWith('/what-is-')) {
+      const wSlug = pathname.replace('/', '');
+      const firm = MEMETRACK_PROP_FIRMS.find((f) => f.whatIsSlug === wSlug);
+      if (firm) {
+        applySeo({
+          title: `What Is ${firm.name}? Rules, Drawdown & ${firm.discountBadge} Code | MemeTrack`,
+          description: firm.whatIsSummary,
+          path: pathname,
+          schemaType: 'Article',
+          faqs: firm.faqs,
+        });
+      }
     }
   }, [pathname, assets, lang]);
 
@@ -408,6 +437,18 @@ export default function App() {
     }
     if (pathname === '/academy') {
       return <AcademyPage mode="hub" onNavigate={navigate} lang={lang} />;
+    }
+    if (pathname === '/prop-firms') {
+      return <PropFirmsPage mode="hub" onNavigate={navigate} />;
+    }
+    if (pathname.startsWith('/prop-firms/')) {
+      return <PropFirmsPage mode="firm" slug={pathname.replace('/prop-firms/', '')} onNavigate={navigate} />;
+    }
+    if (pathname.startsWith('/what-is-')) {
+      const wSlug = pathname.replace('/', '');
+      if (MEMETRACK_PROP_FIRMS.some((f) => f.whatIsSlug === wSlug)) {
+        return <PropFirmsPage mode="what-is" slug={wSlug} onNavigate={navigate} />;
+      }
     }
     if (pathname === '/' || pathname === '') {
       return (
