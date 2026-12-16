@@ -58,6 +58,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       items: [
         { label: t.nav.overview, path: '/', icon: Activity },
         { label: t.nav.liqHeatmap, path: '/liquidation-heatmap', icon: Flame },
+        { label: 'Fullscreen Liq Map', path: '/liq-map', icon: Flame },
         { label: t.nav.treemap, path: '/heatmap', icon: Layers },
       ],
     },

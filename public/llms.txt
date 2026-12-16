@@ -3,6 +3,7 @@
 > Institutional crypto & memecoin derivatives terminal: live 2D OHLC Liquidation Heatmaps, MemeTrack liquidity treemaps, multi-exchange funding arbitrage matrices, open interest trackers, live DEX screener, and 8 interactive trading calculators covering Top 100 cryptocurrencies.
 
 ## Flagship Analytics Terminals
+- [Fullscreen Crypto Liq Map (Free, No Login)](https://memetrack.fun/liq-map): Standalone full-viewport 2D crypto liquidation heatmap with zero registration, live Binance/Bybit/OKX/Hyperliquid leverage pools, and instant coin switching.
 - [Crypto Liquidation Heatmap](https://memetrack.fun/liquidation-heatmap): Interactive 2D thermal liquidation heatmap across 10x–100x leverage pools for BTC, ETH, SOL, XRP, DOGE, PEPE, WIF, and Top 100 perpetual contracts.
 - [MemeTrack Liquidity Heatmap](https://memetrack.fun/heatmap): Proportional treemap sized by Market Cap, 24h Volume, or Open Interest.
 - [Perpetual Funding Rate Matrix](https://memetrack.fun/funding-rates): Compare 8-hour funding rates and carry APR spreads across Binance, Bybit, OKX, Bitget, and Hyperliquid.

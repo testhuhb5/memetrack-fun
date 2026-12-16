@@ -11,6 +11,7 @@ import { getLiqHeatmapFaqs, getLocalizedGuide, getLocalizedTool } from './i18n/c
 import { getT } from './i18n/translations';
 import { AcademyPage } from './pages/AcademyPage';
 import { DerivativesPage } from './pages/DerivativesPage';
+import { FullscreenLiqMapPage } from './pages/FullscreenLiqMapPage';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { HomePage } from './pages/HomePage';
 import { PropFirmsPage } from './pages/PropFirmsPage';
@@ -291,6 +292,18 @@ export default function App() {
         description: t.seo.academyDesc,
         path: '/academy',
       });
+    } else if (pathname === '/liq-map' || pathname.startsWith('/liq-map/')) {
+      const seg = pathname.split('/')[2]?.toUpperCase();
+      const coinAsset = seg ? assets.find((a) => a.symbol.toUpperCase() === seg) : undefined;
+      applySeo({
+        title: coinAsset
+          ? `${coinAsset.name} (${coinAsset.symbol}) Fullscreen Liq Map — Free, No Login | MemeTrack`
+          : 'Free Fullscreen Crypto Liquidation Heatmap — No Login Required | MemeTrack',
+        description: coinAsset
+          ? `100% free fullscreen ${coinAsset.name} (${coinAsset.symbol}) 2D liquidation heatmap with no login or paywall. Track 10x–100x leverage pools across Binance, Bybit, OKX & Hyperliquid.`
+          : 'Standalone fullscreen 2D crypto liquidation heatmap — 100% free, no signup or account required. Track BTC, ETH, SOL, PEPE, WIF & 100+ perpetual leverage clusters.',
+        path: pathname,
+      });
     } else if (pathname === '/prop-firms') {
       applySeo({
         title: 'Best Static Drawdown Crypto & Memecoin Prop Firms (2026) | MemeTrack',
@@ -329,13 +342,14 @@ export default function App() {
     }
 
     let targetSym = 'BTC';
-    if (pathname.startsWith('/token/') || pathname.startsWith('/liquidation-heatmap/') || pathname.startsWith('/liquidations/')) {
+    if (pathname.startsWith('/token/') || pathname.startsWith('/liquidation-heatmap/') || pathname.startsWith('/liquidations/') || pathname.startsWith('/liq-map/')) {
       const seg = pathname.split('/')[2]?.toUpperCase();
       if (seg) targetSym = seg;
     } else if (
       pathname !== '/' &&
       pathname !== '/liquidation-heatmap' &&
       pathname !== '/liquidations' &&
+      pathname !== '/liq-map' &&
       pathname !== '/heatmap' &&
       pathname !== '/funding-rates' &&
       pathname !== '/open-interest'
@@ -350,7 +364,7 @@ export default function App() {
     const arrow = asset.change24h >= 0 ? '▲' : '▼';
     const pct = `${asset.change24h >= 0 ? '+' : ''}${asset.change24h.toFixed(2)}%`;
 
-    if (targetSym !== 'BTC' || pathname.startsWith('/token/') || pathname.startsWith('/liquidation-heatmap/') || pathname.startsWith('/liquidations/')) {
+    if (targetSym !== 'BTC' || pathname.startsWith('/token/') || pathname.startsWith('/liquidation-heatmap/') || pathname.startsWith('/liquidations/') || pathname.startsWith('/liq-map/')) {
       document.title = `${asset.symbol} ${priceStr} ${arrow} ${pct} | ${asset.name} · MemeTrack`;
     } else {
       document.title = `BTC ${priceStr} ${arrow} ${pct} — Crypto Heatmaps & Derivatives | MemeTrack`;
@@ -489,6 +503,18 @@ export default function App() {
       </div>
     );
   };
+
+  if (pathname === '/liq-map' || pathname.startsWith('/liq-map/')) {
+    const seg = pathname.split('/')[2];
+    return (
+      <FullscreenLiqMapPage
+        assets={assets}
+        initialSymbol={seg || 'BTC'}
+        lang={lang}
+        onNavigate={navigate}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-[#F4F6F9] text-slate-900 dark:bg-[#05070D] dark:text-slate-100">

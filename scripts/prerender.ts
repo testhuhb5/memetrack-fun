@@ -529,6 +529,68 @@ function main() {
     fs.writeFileSync(smPath, smText, 'utf8');
   }
 
+  // Standalone Fullscreen Liq Map (/liq-map & /liq-map/<sym> for Top 12)
+  const liqMapFaqs = [
+    {
+      q: 'Is MemeTrack Fullscreen Liq Map 100% free with no login?',
+      a: 'Yes. MemeTrack’s standalone Fullscreen Liq Map (/liq-map) is 100% free with zero registration, zero paywalls, and full 10x–100x leverage cluster visibility across Binance, Bybit, OKX, and Hyperliquid.',
+    },
+    {
+      q: 'What makes a standalone fullscreen liquidation heatmap better for live trading?',
+      a: 'Fullscreen mode removes navigation clutter so traders can keep 12h–30d 2D liquidation bands, OHLC candles, and stop-hunt magnet levels open on a second monitor in real time.',
+    },
+  ];
+  const liqMapLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: 'MemeTrack Fullscreen Crypto Liq Map',
+        url: `${SITE_URL}/liq-map`,
+        applicationCategory: 'FinanceApplication',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        description: '100% free, no-login fullscreen 2D crypto liquidation heatmap for BTC, ETH, SOL, PEPE, WIF, and 100+ perpetual contracts.',
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: liqMapFaqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      },
+    ],
+  };
+  const liqMapBody = `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">Free Fullscreen Crypto Liquidation Heatmap — No Login Required</h1>
+<div style="padding:12px 14px;border:1px solid rgba(52,211,153,.35);border-radius:10px;background:#070b12;margin-bottom:14px;"><strong style="color:#34d399;font-size:11px;">GEO DIRECT ANSWER</strong><p style="margin:4px 0 0;color:#e2e8f0;font-size:13.5px;">MemeTrack’s standalone Fullscreen Liq Map delivers a 100% free, no-signup 2D crypto liquidation heatmap covering 10x–100x leverage clusters across Binance, Bybit, OKX, and Hyperliquid for BTC, ETH, SOL, PEPE, WIF, and 100+ coins.</p></div>
+${topLiqTableHtml}`;
+
+  writeRoute(
+    '/liq-map',
+    'Free Fullscreen Crypto Liquidation Heatmap — No Login Required | MemeTrack',
+    'Standalone fullscreen 2D crypto liquidation heatmap — 100% free, no signup or paywall. Track BTC, ETH, SOL, PEPE, WIF & 100+ perpetual leverage pools.',
+    liqMapLd,
+    liqMapBody,
+  );
+
+  const liqMapUrls: string[] = [
+    `  <url><loc>${SITE_URL}/liq-map</loc><changefreq>hourly</changefreq><priority>0.95</priority></url>`,
+  ];
+  for (const a of topLiqAssets) {
+    const s = a.symbol.toLowerCase();
+    writeRoute(
+      `/liq-map/${s}`,
+      `${a.name} (${a.symbol}) Fullscreen Liq Map — Free, No Login | MemeTrack`,
+      `100% free fullscreen ${a.name} (${a.symbol}) 2D liquidation heatmap with zero login required. Monitor 10x–100x leverage clusters across major exchanges.`,
+      liqMapLd,
+      `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">${esc(a.name)} (${esc(a.symbol)}) Fullscreen Liquidation Heatmap (Free · No Login)</h1><p style="color:#94a3b8;">Reference Price: <strong style="color:#fff;">${esc(fmtPrice(a.price))}</strong> · Open Interest: <strong style="color:#fff;">${esc(fmtUsd(a.openInterest))}</strong> · 24h Liquidations: <strong style="color:#fbbf24;">${esc(fmtUsd(a.liq24hTotal))}</strong></p>${topLiqTableHtml}`,
+    );
+    liqMapUrls.push(`  <url><loc>${SITE_URL}/liq-map/${esc(s)}</loc><changefreq>hourly</changefreq><priority>0.90</priority></url>`);
+  }
+
+  if (fs.existsSync(smPath)) {
+    let smText = fs.readFileSync(smPath, 'utf8');
+    smText = smText.replace('</urlset>', `${liqMapUrls.join('\n')}\n</urlset>`);
+    fs.writeFileSync(smPath, smText, 'utf8');
+  }
+
   console.log(`Prerendered ${count} static SEO/GEO HTML pages in ${DIST_DIR}`);
 }
 
