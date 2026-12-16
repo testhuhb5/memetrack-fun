@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getT } from '../i18n/translations';
 import { Candle, Language, MarketAsset } from '../types/market';
-import { fetchCandles, HeatmapTimeframe } from '../services/marketApi';
+import { fetchCandles, fetchOrderbookDepth, HeatmapTimeframe } from '../services/marketApi';
 import { formatCompactUsd, formatPct, formatPrice } from '../utils/format';
 import { CoinLogo } from './CoinLogo';
 
@@ -88,8 +88,19 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
   const [visibleBars, setVisibleBars] = useState<number>(96);
   const [viewEndOffset, setViewEndOffset] = useState<number>(0);
   const [lockedY, setLockedY] = useState<boolean>(true);
-  const dragRef = useRef<{ active: boolean; startX: number; startOffset: number }>({
+  const [depthWalls, setDepthWalls] = useState<{
+    topAsk: { price: number; sizeUsd: number } | null;
+    topBid: { price: number; sizeUsd: number } | null;
+    venue: string;
+  } | null>(null);
+  const [pinnedTarget, setPinnedTarget] = useState<{
+    price: number;
+    liqUsd: number;
+    side: 'short' | 'long';
+  } | null>(null);
+  const dragRef = useRef<{ active: boolean; moved: boolean; startX: number; startOffset: number }>({
     active: false,
+    moved: false,
     startX: 0,
     startOffset: 0,
   });
@@ -118,7 +129,19 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
         setCandlesLive(res.isLive);
         setViewEndOffset(0);
         setVisibleBars(Math.min(96, res.candles.length || 96));
+        setPinnedTarget(null);
         setLoading(false);
+      }
+    });
+    fetchOrderbookDepth(activeAsset).then((d) => {
+      if (!cancelled) {
+        const topAsk = d.asks.slice().sort((a, b) => b.sizeUsd - a.sizeUsd)[0] || null;
+        const topBid = d.bids.slice().sort((a, b) => b.sizeUsd - a.sizeUsd)[0] || null;
+        setDepthWalls({
+          topAsk: topAsk ? { price: topAsk.price, sizeUsd: topAsk.sizeUsd } : null,
+          topBid: topBid ? { price: topBid.price, sizeUsd: topBid.sizeUsd } : null,
+          venue: d.venue,
+        });
       }
     });
     return () => {
@@ -217,19 +240,33 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       if (activePool[b] > maxProfile) maxProfile = activePool[b];
     }
 
-    // Find top magnet above & below spot
+    // Find top magnet above & below spot + total imbalance ratio
     const spot = candles[candles.length - 1].close;
     let topShortMagnet = { price: spot * 1.02, usd: 0 };
     let topLongMagnet = { price: spot * 0.98, usd: 0 };
+    let shortTotalUsd = 0;
+    let longTotalUsd = 0;
     for (let b = 0; b < bins; b++) {
       const bp = pLow + ((b + 0.5) / bins) * pSpan;
-      if (bp > spot && activePool[b] > topShortMagnet.usd) {
-        topShortMagnet = { price: bp, usd: activePool[b] };
+      if (bp > spot) {
+        shortTotalUsd += activePool[b];
+        if (activePool[b] > topShortMagnet.usd) {
+          topShortMagnet = { price: bp, usd: activePool[b] };
+        }
       }
-      if (bp < spot && activePool[b] > topLongMagnet.usd) {
-        topLongMagnet = { price: bp, usd: activePool[b] };
+      if (bp < spot) {
+        longTotalUsd += activePool[b];
+        if (activePool[b] > topLongMagnet.usd) {
+          topLongMagnet = { price: bp, usd: activePool[b] };
+        }
       }
     }
+
+    const imbalanceRatio =
+      shortTotalUsd >= longTotalUsd
+        ? Number((shortTotalUsd / Math.max(1, longTotalUsd)).toFixed(2))
+        : Number((longTotalUsd / Math.max(1, shortTotalUsd)).toFixed(2));
+    const imbalanceSide: 'short' | 'long' = shortTotalUsd >= longTotalUsd ? 'short' : 'long';
 
     return {
       bins,
@@ -244,6 +281,8 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
       profile: activePool,
       topShortMagnet,
       topLongMagnet,
+      imbalanceRatio,
+      imbalanceSide,
       spot,
     };
   }, [candles, activeAsset.openInterest, exchange]);
@@ -419,6 +458,29 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
         ctx.fillRect(plotX + plotW - barW, by, barW, Math.max(1.5, fullBinH - 0.5));
       }
 
+      // 7b. Live Orderbook Wall Confluence Overlay (Binance Perp Depth)
+      if (depthWalls) {
+        const drawWall = (wall: { price: number; sizeUsd: number } | null, label: string, color: string) => {
+          if (!wall || wall.price < pLow || wall.price > pHigh) return;
+          const wy = priceToY(wall.price);
+          ctx.save();
+          ctx.setLineDash([2, 3]);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(plotX, wy);
+          ctx.lineTo(plotX + plotW, wy);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = color;
+          ctx.font = 'bold 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`${label} ${formatCompactUsd(wall.sizeUsd)}`, plotX + 8, wy - 8);
+        };
+        drawWall(depthWalls.topAsk, 'ASK WALL + LIQ', '#FB7185');
+        drawWall(depthWalls.topBid, 'BID WALL + LIQ', '#34D399');
+      }
+
       // 8. Left thermal color-scale legend bar
       const barX = 14;
       const barY = plotY + 14;
@@ -483,14 +545,22 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
     const ro = new ResizeObserver(render);
     ro.observe(container);
     return () => ro.disconnect();
-  }, [model, candles, palette, height, hoverInfo, timeframe, dateLocale, visibleBars, viewEndOffset, lockedY]);
+  }, [model, candles, palette, height, hoverInfo, timeframe, dateLocale, visibleBars, viewEndOffset, lockedY, depthWalls]);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    dragRef.current = { active: true, startX: e.clientX, startOffset: viewEndOffset };
+    dragRef.current = { active: true, moved: false, startX: e.clientX, startOffset: viewEndOffset };
   };
 
-  const handleMouseUp = () => {
+  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const wasClick = dragRef.current.active && !dragRef.current.moved;
     dragRef.current.active = false;
+    if (wasClick && hoverInfo) {
+      setPinnedTarget({
+        price: hoverInfo.price,
+        liqUsd: hoverInfo.liqUsd,
+        side: hoverInfo.side,
+      });
+    }
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
@@ -519,6 +589,7 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
 
     if (dragRef.current.active) {
       const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 4) dragRef.current.moved = true;
       const barShift = Math.round((dx / plotW) * clampedVis);
       setViewEndOffset(Math.max(0, Math.min(maxOffset, dragRef.current.startOffset + barShift)));
       return;
@@ -724,7 +795,13 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
         </div>
 
         {model && (
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="px-2 py-0.5 rounded border border-[#1B2436] bg-[#0B101D] text-slate-200">
+              Magnet Bias:{' '}
+              <strong className={model.imbalanceSide === 'short' ? 'text-amber-400' : 'text-teal-400'}>
+                {model.imbalanceRatio}x {model.imbalanceSide === 'short' ? 'Above (Short)' : 'Below (Long)'}
+              </strong>
+            </span>
             <span className="text-amber-400">
               {t.shortMagnet}: {formatPrice(model.topShortMagnet.price)} ({formatCompactUsd(model.topShortMagnet.usd)})
             </span>
@@ -748,12 +825,49 @@ export const LiquidationHeatmapCanvas: React.FC<LiquidationHeatmapCanvasProps> =
           onMouseUp={handleMouseUp}
           onMouseMove={handleMouseMove}
           onMouseLeave={() => {
-            handleMouseUp();
+            dragRef.current.active = false;
             setHoverInfo(null);
           }}
           onWheel={handleWheel}
           className="block w-full h-full cursor-crosshair select-none"
         />
+
+        {/* Click-to-Plan Target & Static-DD Prop Risk Card */}
+        {pinnedTarget && model && (() => {
+          const distPct = ((pinnedTarget.price - model.spot) / model.spot) * 100;
+          const stopPrice = model.spot - (pinnedTarget.price - model.spot) * 0.5;
+          return (
+            <div className="absolute bottom-8 left-16 z-20 max-w-xs rounded-xl border border-emerald-500/40 bg-[#0B101C]/95 p-3 text-[11px] font-mono shadow-2xl space-y-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <strong className="text-emerald-400">LIQ TARGET PLANNER (1:2 R:R)</strong>
+                <button
+                  type="button"
+                  onClick={() => setPinnedTarget(null)}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="text-slate-200">
+                Target: <strong>{formatPrice(pinnedTarget.price)}</strong> ({distPct >= 0 ? '+' : ''}{distPct.toFixed(2)}%)
+              </div>
+              <div className="text-slate-300">
+                Liq Pool: <strong className="text-amber-400">{formatCompactUsd(pinnedTarget.liqUsd)}</strong> · 1:2 Stop: <strong>{formatPrice(stopPrice)}</strong>
+              </div>
+              <div className="text-slate-400 text-[10px]">
+                $10K Static DD (6% = $600) · Risk ≤$150/trade (0.25x buffer)
+              </div>
+              <a
+                href="https://www.bungee.exchange/dashboard/evaluations?ref=CHILL"
+                target="_blank"
+                rel="noopener sponsored"
+                className="inline-block text-[10.5px] font-bold text-emerald-400 hover:underline pt-0.5"
+              >
+                Trade Static DD on Bungee (-10% CHILL) →
+              </a>
+            </div>
+          );
+        })()}
 
         {/* Floating Crosshair Inspector HUD (OHLCV + Liq Pool) */}
         {hoverInfo && (
