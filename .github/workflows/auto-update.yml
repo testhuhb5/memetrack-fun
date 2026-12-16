@@ -33,11 +33,13 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/gsc-growth-agent.mjs
 
-      - name: Run SEO/GEO Evergreen Brief Agent (every 2 days)
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.run_number % 2) == 0 }}
+      - name: Run SEO/GEO Evergreen Brief Agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: node scripts/seo-geo-agent.mjs
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $(( ${{ github.run_number }} % 2 )) -eq 0 ]; then
+            node scripts/seo-geo-agent.mjs
+          fi
 
       - name: Build & prerender static SEO/GEO site
         run: npm run build
@@ -53,11 +55,15 @@ jobs:
           fi
 
       - name: Deploy to Netlify (when NETLIFY_AUTH_TOKEN is set)
-        if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' }}
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: cc6266ac-1f3e-4230-8bd9-c4b642acdb20
-        run: npx netlify-cli deploy --prod --dir=dist --site="$NETLIFY_SITE_ID"
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ]; then
+            npx netlify-cli deploy --prod --dir=dist --site="$NETLIFY_SITE_ID"
+          else
+            echo "NETLIFY_AUTH_TOKEN not set — skipping CLI deploy (use Netlify Git CD or add NETLIFY_AUTH_TOKEN secret)."
+          fi
 
       - name: Ping IndexNow (Bing / Yandex / AI Search)
         run: node scripts/ping-indexnow.mjs
