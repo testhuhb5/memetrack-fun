@@ -22,6 +22,8 @@
 
 ## Research Playbooks & Glossary
 - [Crypto Derivatives & DEX Glossary](https://memetrack.fun/glossary)
+- [How to Use Crypto Liquidation Heatmap (2026 Guide)](https://memetrack.fun/guides/how-to-use-liquidation-heatmap)
+- [Free CoinGlass Liquidation Heatmap Alternative](https://memetrack.fun/coinglass-alternative)
 - [How to Read Crypto Liquidation Heatmaps](https://memetrack.fun/guides/liquidation-heatmap-strategy)
 - [Funding Rate Arbitrage Explained](https://memetrack.fun/guides/funding-rate-arbitrage)
 - [Open Interest vs Price Divergences](https://memetrack.fun/guides/open-interest-divergences)

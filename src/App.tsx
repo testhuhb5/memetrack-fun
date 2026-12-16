@@ -304,6 +304,12 @@ export default function App() {
           : 'Standalone fullscreen 2D crypto liquidation heatmap — 100% free, no signup or account required. Track BTC, ETH, SOL, PEPE, WIF & 100+ perpetual leverage clusters.',
         path: pathname,
       });
+    } else if (pathname === '/coinglass-alternative') {
+      applySeo({
+        title: 'Free CoinGlass Liquidation Heatmap Alternative — No Login | MemeTrack',
+        description: 'Looking for a free CoinGlass liquidation heatmap alternative with no login or paywall? Try MemeTrack’s fullscreen 2D Liq Map across 100+ crypto & memecoin perps.',
+        path: '/coinglass-alternative',
+      });
     } else if (pathname === '/prop-firms') {
       applySeo({
         title: 'Best Static Drawdown Crypto & Memecoin Prop Firms (2026) | MemeTrack',
@@ -451,6 +457,39 @@ export default function App() {
     }
     if (pathname === '/academy') {
       return <AcademyPage mode="hub" onNavigate={navigate} lang={lang} />;
+    }
+    if (pathname === '/coinglass-alternative') {
+      return (
+        <div className="max-w-4xl mx-auto space-y-6">
+          <section className="rounded-2xl border border-slate-200 dark:border-[#1B2436] bg-white dark:bg-[#0B0F19] p-6">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-2">
+              100% FREE · NO LOGIN · 100+ COINS
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              Free CoinGlass Liquidation Heatmap Alternative (2026)
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              MemeTrack’s standalone Fullscreen Liq Map gives traders TradingView-style pan/zoom over 360 historical candles and 2D 10x–100x liquidation clusters across Binance, Bybit, OKX, and Hyperliquid—completely free with zero signup.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => navigate('/liq-map')}
+                className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
+              >
+                Open Fullscreen Liq Map →
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/guides/how-to-use-liquidation-heatmap')}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#1B2436] text-slate-700 dark:text-slate-200 font-semibold text-sm cursor-pointer"
+              >
+                How to Use Liq Map Guide
+              </button>
+            </div>
+          </section>
+        </div>
+      );
     }
     if (pathname === '/prop-firms') {
       return <PropFirmsPage mode="hub" onNavigate={navigate} />;

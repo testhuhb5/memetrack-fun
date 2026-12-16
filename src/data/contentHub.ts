@@ -324,6 +324,55 @@ export const GUIDES_CATALOG: GuideArticle[] = [
       },
     ],
   },
+  {
+    slug: 'how-to-use-liquidation-heatmap',
+    title: 'How to Use a Crypto Liquidation Heatmap (2026 Step-by-Step Guide)',
+    titleTr: 'How to Use a Crypto Liquidation Heatmap',
+    category: 'Playbooks',
+    readTime: '6 min',
+    publishedAt: '2026-12-16',
+    summary:
+      'Step-by-step guide to using MemeTrack’s free fullscreen Liq Map: reading 25x–100x thermal clusters, avoiding swept traps, and timing entries with Open Interest.',
+    summaryTr: 'Step-by-step guide to using MemeTrack’s free fullscreen Liq Map.',
+    sections: [
+      {
+        heading: '1. Launch the Fullscreen Liq Map & Pick Your Timeframe',
+        headingTr: '1. Launch the Fullscreen Liq Map',
+        body: [
+          'Open MemeTrack’s standalone Fullscreen Liq Map (/liq-map) with zero login required. Select 12h or 24h for intraday 50x–100x stop-hunt sweeps, or switch to 7d and 30d when mapping structural 10x–25x swing magnets on BTC, ETH, SOL, or PEPE.',
+          'Drag left across the 360-bar history to inspect how previous candle wicks reacted when tapping bright yellow horizontal liquidity bands.',
+        ],
+        bodyTr: ['Open MemeTrack Fullscreen Liq Map (/liq-map).'],
+      },
+      {
+        heading: '2. Distinguish Untouched Clusters From Already-Swept Liquidity',
+        headingTr: '2. Untouched vs Swept Liquidity',
+        body: [
+          'A liquidation band only acts as a price magnet while positions remain open. Once a candle wick pierces a bright yellow cluster, those forced market orders are executed and the pool attenuates.',
+          'Always pan to the right-edge Liquidation Profile bars to confirm whether fresh short or long clusters still sit untouched above or below current spot price.',
+        ],
+        bodyTr: ['Check untouched clusters on the right-edge profile.'],
+      },
+      {
+        heading: '3. Pair Heatmap Sweeps With Funding & Static-Drawdown Execution',
+        headingTr: '3. Pair With Funding & Risk Controls',
+        body: [
+          'High-conviction reversals occur when price sweeps an overhead short cluster while Open Interest drops sharply and funding normalizes. Never risk unhedged spot capital on illiquid wicks—use a position size calculator and static-drawdown risk rules.',
+        ],
+        bodyTr: ['Pair heatmap sweeps with OI and funding.'],
+      },
+    ],
+    faqs: [
+      {
+        q: 'How do you read colors on a crypto liquidation heatmap?',
+        a: 'Dark purple/blue regions represent minimal leverage density, while bright cyan, green, and yellow bands indicate concentrated 25x–100x forced liquidation pools.',
+      },
+      {
+        q: 'Is MemeTrack Liq Map free without an account?',
+        a: 'Yes. Both /liq-map and /liquidation-heatmap are 100% free with no signup or paywall across 100+ coins.',
+      },
+    ],
+  },
 ];
 
 export const GLOSSARY_TERMS: GlossaryTerm[] = [
