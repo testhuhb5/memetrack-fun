@@ -60,18 +60,27 @@ export const PropFirmsPage: React.FC<PropFirmsPageProps> = ({ mode, slug, onNavi
 
         <section className="rounded-2xl border border-slate-200 dark:border-[#1B2436] bg-white dark:bg-[#0B0F19] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 mb-2">
-                {firm.discountBadge} · Code: {firm.promoCode}
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                {mode === 'what-is'
-                  ? `What Is ${firm.name}? Rules, Drawdown & ${firm.discountBadge} Code`
-                  : `${firm.name} Review & Verified Promo Code (${firm.promoCode})`}
-              </h1>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {firm.whatIsSummary}
-              </p>
+            <div className="flex items-start gap-4">
+              <img
+                src={firm.logoUrl}
+                alt={`${firm.name} logo`}
+                width={52}
+                height={52}
+                className="w-13 h-13 rounded-xl border border-slate-200 dark:border-[#1B2436] bg-[#070B12] object-contain p-1.5 shrink-0"
+              />
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 mb-2">
+                  {firm.discountBadge} · Code: {firm.promoCode}
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                  {mode === 'what-is'
+                    ? `What Is ${firm.name}? Rules, Drawdown & ${firm.discountBadge} Code`
+                    : `${firm.name} Review & Verified Promo Code (${firm.promoCode})`}
+                </h1>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {firm.whatIsSummary}
+                </p>
+              </div>
             </div>
             <a
               href={firm.affiliateUrl}
@@ -101,6 +110,15 @@ export const PropFirmsPage: React.FC<PropFirmsPageProps> = ({ mode, slug, onNavi
               <div className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">{firm.startingFee}</div>
             </div>
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 dark:border-[#1B2436] bg-white dark:bg-[#0B0F19] p-6 space-y-5">
+          {firm.sections.map((sec) => (
+            <div key={sec.heading}>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">{sec.heading}</h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{sec.body}</p>
+            </div>
+          ))}
         </section>
 
         <section className="rounded-2xl border border-slate-200 dark:border-[#1B2436] bg-white dark:bg-[#0B0F19] p-6">
@@ -139,23 +157,34 @@ export const PropFirmsPage: React.FC<PropFirmsPageProps> = ({ mode, slug, onNavi
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-slate-200 dark:border-[#1B2436] bg-white dark:bg-[#0B0F19] p-6">
-        <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-bold mb-2">
-          <ShieldCheck className="w-4 h-4" /> CRYPTO &amp; MEMECOIN PROP FIRMS (2026)
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+          <div className="lg:col-span-2">
+            <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-bold mb-2">
+              <ShieldCheck className="w-4 h-4" /> CRYPTO &amp; MEMECOIN PROP FIRMS (2026)
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              Best Static Drawdown Crypto Prop Firms for Liquidation Traders
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Compare verified crypto perpetual and multi-asset prop firms suited for trading{' '}
+              <button
+                type="button"
+                onClick={() => onNavigate('/liquidation-heatmap')}
+                className="text-emerald-400 font-semibold hover:underline cursor-pointer"
+              >
+                2D Liquidation Heatmap
+              </button>{' '}
+              setups without intraday trailing drawdown traps.
+            </p>
+          </div>
+          <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-[#1B2436] bg-[#070B12]">
+            <img
+              src="/src/assets/images/arbitrage_network_visual_1797421705430.jpg"
+              alt="Crypto perpetual liquidity and prop firm execution network"
+              className="w-full h-36 object-cover opacity-90"
+            />
+          </div>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-          Best Static Drawdown Crypto Prop Firms for Liquidation Traders
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-          Compare verified crypto perpetual and multi-asset prop firms suited for trading{' '}
-          <button
-            type="button"
-            onClick={() => onNavigate('/liquidation-heatmap')}
-            className="text-emerald-400 font-semibold hover:underline cursor-pointer"
-          >
-            2D Liquidation Heatmap
-          </button>{' '}
-          setups without intraday trailing drawdown traps.
-        </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
           {MEMETRACK_PROP_FIRMS.map((firm) => (
@@ -164,13 +193,24 @@ export const PropFirmsPage: React.FC<PropFirmsPageProps> = ({ mode, slug, onNavi
               className="rounded-xl border border-slate-200 dark:border-[#1B2436] bg-slate-50/80 dark:bg-[#070B12] p-5 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">{firm.name}</h2>
-                  <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={firm.logoUrl}
+                      alt={`${firm.name} logo`}
+                      width={36}
+                      height={36}
+                      className="w-9 h-9 rounded-lg border border-slate-200 dark:border-[#1B2436] bg-[#0B0F19] object-contain p-1 shrink-0"
+                    />
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">{firm.name}</h2>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{firm.tagline}</p>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
                     {firm.discountBadge} · {firm.promoCode}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{firm.tagline}</p>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
                   {firm.whatIsSummary}
                 </p>
@@ -216,6 +256,40 @@ export const PropFirmsPage: React.FC<PropFirmsPageProps> = ({ mode, slug, onNavi
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Static vs Trailing Drawdown Visual Comparison */}
+      <section className="rounded-2xl border border-slate-200 dark:border-[#1B2436] bg-white dark:bg-[#0B0F19] p-6">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+          Why Static Drawdown Outperforms Trailing Drawdown on Memecoin Breakouts
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+          When trading high-beta tokens like PEPE, WIF, or SOL around 25x–50x liquidation bands, open PnL swings before target fill are normal. Static drawdown keeps your max loss floor fixed at starting balance, whereas intraday trailing drawdown ratchets your liquidation floor upward during unrealized spikes.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-[#1B2436] text-slate-500">
+                <th className="py-2 pr-4">Firm</th>
+                <th className="py-2 pr-4">Drawdown Model</th>
+                <th className="py-2 pr-4">Consistency Cap</th>
+                <th className="py-2 pr-4">Payout Rail</th>
+                <th className="py-2">Verified Code</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-[#1B2436]">
+              {MEMETRACK_PROP_FIRMS.map((f) => (
+                <tr key={f.slug}>
+                  <td className="py-2.5 pr-4 font-bold text-slate-900 dark:text-white">{f.name}</td>
+                  <td className="py-2.5 pr-4 text-emerald-400 font-semibold">{f.drawdownType}</td>
+                  <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-300">0% / None on 2-Step</td>
+                  <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-300">{f.payoutSpeed}</td>
+                  <td className="py-2.5 font-mono font-bold text-emerald-400">{f.promoCode} ({f.discountBadge})</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

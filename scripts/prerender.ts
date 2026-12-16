@@ -504,7 +504,13 @@ function main() {
     `  <url><loc>${SITE_URL}/prop-firms</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
   ];
   for (const f of MEMETRACK_PROP_FIRMS) {
-    const fBody = `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">${esc(f.name)} Review &amp; ${esc(f.discountBadge)} Code (${esc(f.promoCode)})</h1><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} with code ${esc(f.promoCode)} →</a></p><ul>${f.keyRules.map((r) => `<li style="color:#94a3b8;">${esc(r)}</li>`).join('')}</ul>`;
+    const fSecs = f.sections
+      .map((s) => `<h2 style="margin:16px 0 6px;font-size:18px;color:#fff;">${esc(s.heading)}</h2><p style="color:#cbd5e1;line-height:1.6;">${esc(s.body)}</p>`)
+      .join('');
+    const fFaqsHtml = f.faqs
+      .map((q) => `<div style="margin-top:10px;"><h3 style="margin:0 0 4px;font-size:14.5px;color:#fff;">${esc(q.q)}</h3><p style="margin:0;color:#cbd5e1;font-size:13px;">${esc(q.a)}</p></div>`)
+      .join('');
+    const fBody = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><img src="${esc(f.logoUrl)}" alt="${esc(f.name)} logo" width="44" height="44" style="border-radius:10px;background:#0b0f19;padding:4px;"/><h1 style="margin:0;font-size:26px;color:#fff;">${esc(f.name)} Review &amp; ${esc(f.discountBadge)} Code (${esc(f.promoCode)})</h1></div><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} with code ${esc(f.promoCode)} →</a></p>${fSecs}<ul>${f.keyRules.map((r) => `<li style="color:#94a3b8;">${esc(r)}</li>`).join('')}</ul>${fFaqsHtml}`;
     const fLd = {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
@@ -516,7 +522,7 @@ function main() {
       `What Is ${f.name}? Rules, Drawdown & ${f.discountBadge} Code — MemeTrack`,
       f.whatIsSummary,
       fLd,
-      `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">What Is ${esc(f.name)}?</h1><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></p>`,
+      `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><img src="${esc(f.logoUrl)}" alt="${esc(f.name)} logo" width="44" height="44" style="border-radius:10px;background:#0b0f19;padding:4px;"/><h1 style="margin:0;font-size:26px;color:#fff;">What Is ${esc(f.name)}?</h1></div><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></p>${fSecs}${fFaqsHtml}`,
     );
     propSitemapExtra.push(`  <url><loc>${SITE_URL}/prop-firms/${esc(f.slug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
     propSitemapExtra.push(`  <url><loc>${SITE_URL}/${esc(f.whatIsSlug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
