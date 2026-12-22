@@ -1,7 +1,7 @@
-const SITE_CANDIDATES = ['sc-domain:memetrack.fun', 'https://memetrack.fun/'];
-const SITEMAPS = [
-  'https://memetrack.fun/sitemap.xml',
+const SITEMAP_URL = 'https://memetrack.fun/sitemap.xml';
+const STALE_SITEMAPS = [
   'https://memetrack.fun/sitemap-index.xml',
+  'https://memetrack.fun/sitemap.xml?v=2',
 ];
 
 async function getAccessToken(oauth) {
@@ -38,55 +38,40 @@ async function main() {
   }
   const token = await getAccessToken(JSON.parse(rawOauth));
 
-  // 1. Check accessible properties
   const sitesRes = await gscFetch(token, 'https://www.googleapis.com/webmasters/v3/sites');
-  console.log('GSC sites status:', sitesRes.status, sitesRes.text);
-
-  let activeSite = SITE_CANDIDATES[0];
+  let targetSites = ['sc-domain:memetrack.fun'];
   try {
     const parsed = JSON.parse(sitesRes.text);
-    const urls = (parsed.siteEntry || []).map((s) => s.siteUrl);
-    for (const cand of SITE_CANDIDATES) {
-      if (urls.includes(cand)) {
-        activeSite = cand;
-        break;
-      }
-    }
+    const matches = (parsed.siteEntry || [])
+      .map((s) => s.siteUrl)
+      .filter((u) => u.includes('memetrack.fun'));
+    if (matches.length) targetSites = matches;
   } catch {}
 
-  const encSite = encodeURIComponent(activeSite);
+  console.log('Target GSC properties:', targetSites);
 
-  // 2. List current sitemaps
-  const listRes = await gscFetch(
-    token,
-    `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps`
-  );
-  console.log(`Current sitemaps for ${activeSite} (${listRes.status}):`, listRes.text);
-
-  // 3. Delete stuck/broken sitemaps and re-submit both sitemap.xml & sitemap-index.xml
-  for (const sm of SITEMAPS) {
-    const encSm = encodeURIComponent(sm);
-    const delRes = await gscFetch(
-      token,
-      `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps/${encSm}`,
-      'DELETE'
-    );
-    console.log(`DELETE ${sm} -> ${delRes.status} ${delRes.text}`);
-
+  for (const site of targetSites) {
+    const encSite = encodeURIComponent(site);
+    for (const stale of STALE_SITEMAPS) {
+      await gscFetch(
+        token,
+        `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps/${encodeURIComponent(stale)}`,
+        'DELETE'
+      );
+    }
+    const encSm = encodeURIComponent(SITEMAP_URL);
     const putRes = await gscFetch(
       token,
       `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps/${encSm}`,
       'PUT'
     );
-    console.log(`PUT ${sm} -> ${putRes.status} ${putRes.text}`);
+    console.log(`PUT ${SITEMAP_URL} on ${site} -> ${putRes.status}`);
+    const listRes = await gscFetch(
+      token,
+      `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps`
+    );
+    console.log(`Sitemaps for ${site}:`, listRes.text);
   }
-
-  // 4. Verify after submission
-  const afterRes = await gscFetch(
-    token,
-    `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps`
-  );
-  console.log(`Updated sitemaps for ${activeSite} (${afterRes.status}):`, afterRes.text);
 }
 
 main().catch((err) => {
