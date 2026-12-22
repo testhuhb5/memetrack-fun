@@ -65,5 +65,10 @@ jobs:
             echo "NETLIFY_AUTH_TOKEN not set — skipping CLI deploy (use Netlify Git CD or add NETLIFY_AUTH_TOKEN secret)."
           fi
 
+      - name: Verify & Resubmit Sitemaps in Google Search Console
+        env:
+          GSC_OAUTH_JSON: ${{ secrets.GSC_OAUTH_JSON }}
+        run: node scripts/gsc-sitemap-agent.mjs
+
       - name: Ping IndexNow (Bing / Yandex / AI Search)
         run: node scripts/ping-indexnow.mjs
