@@ -1,8 +1,4 @@
 const SITEMAP_URL = 'https://memetrack.fun/sitemap.xml';
-const STALE_SITEMAPS = [
-  'https://memetrack.fun/sitemap-index.xml',
-  'https://memetrack.fun/sitemap.xml?v=2',
-];
 
 async function getAccessToken(oauth) {
   const res = await fetch('https://oauth2.googleapis.com/token', {
@@ -20,60 +16,21 @@ async function getAccessToken(oauth) {
   return (await res.json()).access_token;
 }
 
-async function gscFetch(token, url, method = 'GET') {
-  const res = await fetch(url, {
-    method,
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(15000),
-  });
-  const text = await res.text();
-  return { ok: res.ok, status: res.status, text };
-}
-
 async function main() {
   const rawOauth = (process.env.GSC_OAUTH_JSON || '').trim();
-  if (!rawOauth) {
-    console.log('GSC_OAUTH_JSON not set — skipping sitemap check.');
-    return;
-  }
+  if (!rawOauth) return;
   const token = await getAccessToken(JSON.parse(rawOauth));
 
-  const sitesRes = await gscFetch(token, 'https://www.googleapis.com/webmasters/v3/sites');
-  let targetSites = ['sc-domain:memetrack.fun'];
-  try {
-    const parsed = JSON.parse(sitesRes.text);
-    const matches = (parsed.siteEntry || [])
-      .map((s) => s.siteUrl)
-      .filter((u) => u.includes('memetrack.fun'));
-    if (matches.length) targetSites = matches;
-  } catch {}
-
-  console.log('Target GSC properties:', targetSites);
-
-  for (const site of targetSites) {
-    const encSite = encodeURIComponent(site);
-    for (const stale of STALE_SITEMAPS) {
-      await gscFetch(
-        token,
-        `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps/${encodeURIComponent(stale)}`,
-        'DELETE'
-      );
-    }
-    const encSm = encodeURIComponent(SITEMAP_URL);
-    const putRes = await gscFetch(
-      token,
-      `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps/${encSm}`,
-      'PUT'
-    );
-    console.log(`PUT ${SITEMAP_URL} on ${site} -> ${putRes.status}`);
-    const listRes = await gscFetch(
-      token,
-      `https://www.googleapis.com/webmasters/v3/sites/${encSite}/sitemaps`
-    );
-    console.log(`Sitemaps for ${site}:`, listRes.text);
+  for (const inspectionUrl of ['https://memetrack.fun/', SITEMAP_URL]) {
+    const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inspectionUrl, siteUrl: 'sc-domain:memetrack.fun' }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const txt = await res.text();
+    console.log(`INSPECT ${inspectionUrl} (${res.status}):`, txt.slice(0, 1200));
   }
 }
 
-main().catch((err) => {
-  console.error('GSC sitemap agent error:', err.message);
-});
+main().catch((e) => console.error(e.message));
