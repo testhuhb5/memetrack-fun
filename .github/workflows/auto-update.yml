@@ -55,6 +55,7 @@ jobs:
           fi
 
       - name: Deploy to Netlify (when NETLIFY_AUTH_TOKEN is set)
+        continue-on-error: true
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: cc6266ac-1f3e-4230-8bd9-c4b642acdb20
