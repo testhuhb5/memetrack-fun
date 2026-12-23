@@ -11,10 +11,18 @@ export interface SeoConfig {
 
 const SITE_URL = 'https://memetrack.fun';
 
+export function toCanonicalUrl(path: string): string {
+  const clean = (path || '/').split('?')[0].split('#')[0].trim();
+  if (!clean || clean === '/') return `${SITE_URL}/`;
+  const normalized = clean.startsWith('/') ? clean : `/${clean}`;
+  return `${SITE_URL}${normalized.endsWith('/') ? normalized : `${normalized}/`}`;
+}
+
 export function applySeo(config: SeoConfig): void {
   const fullTitle = config.title.includes('MemeTrack')
     ? config.title
     : `${config.title} — MemeTrack`;
+  const canonicalHref = toCanonicalUrl(config.path);
 
   document.title = fullTitle;
 
@@ -31,7 +39,7 @@ export function applySeo(config: SeoConfig): void {
   setMeta('meta[name="description"]', 'name', 'description', config.description);
   setMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
   setMeta('meta[property="og:description"]', 'property', 'og:description', config.description);
-  setMeta('meta[property="og:url"]', 'property', 'og:url', `${SITE_URL}${config.path}`);
+  setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalHref);
   setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
   setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', config.description);
 
@@ -41,7 +49,7 @@ export function applySeo(config: SeoConfig): void {
     canonical.rel = 'canonical';
     document.head.appendChild(canonical);
   }
-  canonical.href = `${SITE_URL}${config.path}`;
+  canonical.href = canonicalHref;
 
   // Multi-entity @graph Schema.org JSON-LD for SEO + GEO (AI Overviews / Perplexity / ChatGPT)
   const scriptEl = document.getElementById('memetrack-jsonld');
@@ -55,7 +63,7 @@ export function applySeo(config: SeoConfig): void {
           '@type': 'ListItem',
           position: idx + 1,
           name: b.name,
-          item: `${SITE_URL}${b.path}`,
+          item: toCanonicalUrl(b.path),
         })),
       });
     }
@@ -66,24 +74,24 @@ export function applySeo(config: SeoConfig): void {
         headline: fullTitle,
         description: config.description,
         datePublished: config.articleDate || '2026-12-01',
-        dateModified: '2026-12-16',
+        dateModified: new Date().toISOString().slice(0, 10),
         publisher: {
           '@type': 'Organization',
           name: 'MemeTrack',
-          url: SITE_URL,
+          url: `${SITE_URL}/`,
         },
-        mainEntityOfPage: `${SITE_URL}${config.path}`,
+        mainEntityOfPage: canonicalHref,
       });
     } else if (config.schemaType === 'Dataset') {
       graph.push({
         '@type': 'Dataset',
         name: config.datasetName || fullTitle,
         description: config.description,
-        url: `${SITE_URL}${config.path}`,
+        url: canonicalHref,
         creator: {
           '@type': 'Organization',
           name: 'MemeTrack',
-          url: SITE_URL,
+          url: `${SITE_URL}/`,
         },
         variableMeasured: [
           'Liquidation Price Clusters',
@@ -96,7 +104,7 @@ export function applySeo(config: SeoConfig): void {
       graph.push({
         '@type': 'WebApplication',
         name: fullTitle,
-        url: `${SITE_URL}${config.path}`,
+        url: canonicalHref,
         applicationCategory: 'FinanceApplication',
         operatingSystem: 'All',
         description: config.description,

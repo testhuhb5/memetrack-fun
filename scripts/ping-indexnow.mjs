@@ -9,16 +9,17 @@ async function main() {
   const briefs = fs.existsSync(BRIEFS_PATH) ? JSON.parse(fs.readFileSync(BRIEFS_PATH, 'utf8')) : [];
   const urlList = [
     'https://memetrack.fun/',
-    'https://memetrack.fun/liquidation-heatmap',
-    'https://memetrack.fun/heatmap',
-    'https://memetrack.fun/funding-rates',
-    'https://memetrack.fun/open-interest',
-    'https://memetrack.fun/briefs',
-    'https://memetrack.fun/token/btc',
-    'https://memetrack.fun/token/eth',
-    'https://memetrack.fun/token/sol',
-    'https://memetrack.fun/token/pepe',
-    ...briefs.slice(0, 5).map((b) => `https://memetrack.fun/briefs/${b.slug}`),
+    'https://memetrack.fun/liquidation-heatmap/',
+    'https://memetrack.fun/liq-map/',
+    'https://memetrack.fun/heatmap/',
+    'https://memetrack.fun/funding-rates/',
+    'https://memetrack.fun/open-interest/',
+    'https://memetrack.fun/token/btc/',
+    'https://memetrack.fun/token/eth/',
+    'https://memetrack.fun/token/sol/',
+    'https://memetrack.fun/token/pepe/',
+    ...(briefs.length > 0 ? ['https://memetrack.fun/briefs/'] : []),
+    ...briefs.slice(0, 5).map((b) => `https://memetrack.fun/briefs/${b.slug}/`),
   ];
 
   const res = await fetch('https://api.indexnow.org/indexnow', {

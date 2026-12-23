@@ -70,7 +70,8 @@ export default function App() {
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const pathname = fullPath.split('?')[0] || '/';
+  const rawPathname = fullPath.split('?')[0] || '/';
+  const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') || '/' : '/';
   const searchParams = new URLSearchParams(fullPath.includes('?') ? fullPath.split('?')[1] : '');
 
   useEffect(() => {

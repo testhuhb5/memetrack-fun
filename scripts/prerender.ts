@@ -12,7 +12,15 @@ function esc(s: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function toCanonical(routePath: string): { cleanRoute: string; href: string; canonical: string } {
+  const cleanRoute = routePath.replace(/^\/+/, '').replace(/\/+$/, '');
+  const href = cleanRoute ? `/${cleanRoute}/` : '/';
+  const canonical = `${SITE_URL}${href}`;
+  return { cleanRoute, href, canonical };
 }
 
 function fmtUsd(n: number): string {
@@ -53,15 +61,17 @@ function main() {
   const today = new Date().toISOString().slice(0, 10);
   let count = 0;
 
+  const sitemapMap = new Map<string, { loc: string; lastmod: string; changefreq: string; priority: string }>();
+
   const writeRoute = (
     routePath: string,
     title: string,
     description: string,
     jsonLd: Record<string, unknown>,
     bodyHtml: string,
+    sitemapMeta: { changefreq?: string; priority?: string; lastmod?: string } = {},
   ) => {
-    const cleanRoute = routePath.replace(/^\/+/, '').replace(/\/+$/, '');
-    const canonical = cleanRoute ? `${SITE_URL}/${cleanRoute}` : `${SITE_URL}/`;
+    const { cleanRoute, canonical } = toCanonical(routePath);
     const fullTitle = title.includes('MemeTrack') ? title : `${title} — MemeTrack`;
 
     let html = template
@@ -106,6 +116,13 @@ function main() {
     const outDir = cleanRoute ? path.join(DIST_DIR, cleanRoute) : DIST_DIR;
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
+
+    sitemapMap.set(canonical, {
+      loc: canonical,
+      lastmod: sitemapMeta.lastmod || today,
+      changefreq: sitemapMeta.changefreq || 'weekly',
+      priority: sitemapMeta.priority || '0.80',
+    });
     count++;
   };
 
@@ -205,7 +222,7 @@ function main() {
         <td style="padding:8px;font-family:monospace;">${esc(fmtPrice(a.price))}</td>
         <td style="padding:8px;font-family:monospace;">${esc(fmtUsd(a.openInterest))}</td>
         <td style="padding:8px;font-family:monospace;color:#fbbf24;">${esc(fmtUsd(a.liq24hTotal))}</td>
-        <td style="padding:8px;"><a href="/liquidation-heatmap/${esc(a.symbol.toLowerCase())}" style="color:#34d399;font-weight:600;">Open ${esc(a.symbol)} Map →</a></td>
+        <td style="padding:8px;"><a href="/liquidation-heatmap/${esc(a.symbol.toLowerCase())}/" style="color:#34d399;font-weight:600;">Open ${esc(a.symbol)} Map →</a></td>
       </tr>`,
         )
         .join('')}
@@ -248,8 +265,9 @@ function main() {
     const extraHtml = isLiq
       ? `${geoDirect}${topLiqTableHtml}${liqFaqHtml}`
       : isHome
-        ? `${topLiqTableHtml}<p style="margin-top:14px;"><a href="/liquidation-heatmap" style="color:#34d399;font-weight:700;">Open Free 2D Crypto Liquidation Heatmap →</a></p>`
+        ? `${topLiqTableHtml}<p style="margin-top:14px;"><a href="/liquidation-heatmap/" style="color:#34d399;font-weight:700;">Open Free 2D Crypto Liquidation Heatmap →</a></p>`
         : '';
+    const pageCanonical = toCanonical(p.path).canonical;
     const ld: Record<string, unknown> = isLiq
       ? {
           '@context': 'https://schema.org',
@@ -257,7 +275,7 @@ function main() {
             {
               '@type': 'WebApplication',
               name: p.title,
-              url: `${SITE_URL}/liquidation-heatmap`,
+              url: pageCanonical,
               applicationCategory: 'FinanceApplication',
               operatingSystem: 'All',
               description: p.desc,
@@ -276,18 +294,23 @@ function main() {
           '@context': 'https://schema.org',
           '@type': 'WebApplication',
           name: p.title,
-          url: `${SITE_URL}${p.path === '/' ? '/' : p.path}`,
+          url: pageCanonical,
           applicationCategory: 'FinanceApplication',
           operatingSystem: 'All',
           description: p.desc,
         };
 
+    const isDailyCore = ['/', '/liquidation-heatmap', '/heatmap', '/liquidations', '/funding-rates', '/open-interest', '/screener'].includes(p.path);
     writeRoute(
       p.path,
       p.title,
       p.desc,
       ld,
       `<h1 style="margin:0 0 10px;font-size:28px;color:#fff;">${esc(p.h1)}</h1><p style="color:#94a3b8;font-size:15px;line-height:1.6;">${esc(p.lead)}</p>${extraHtml}`,
+      {
+        changefreq: isDailyCore ? 'hourly' : 'weekly',
+        priority: p.path === '/' || p.path === '/liquidation-heatmap' ? '1.0' : p.path === '/heatmap' ? '0.95' : '0.90',
+      },
     );
   }
 
@@ -301,11 +324,12 @@ function main() {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
         name: tool.title,
-        url: `${SITE_URL}/tools/${tool.slug}`,
+        url: `${SITE_URL}/tools/${tool.slug}/`,
         applicationCategory: 'FinanceApplication',
         description: tool.description,
       },
       `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">${esc(tool.title)}</h1><p style="color:#94a3b8;font-size:15px;">${esc(tool.description)}</p>`,
+      { changefreq: 'weekly', priority: '0.85' },
     );
   }
 
@@ -356,7 +380,7 @@ function main() {
           '@type': 'Dataset',
           name: `${asset.name} (${asset.symbol}) Liquidation Heatmap & Derivatives`,
           description: `Live ${asset.name} (${asset.symbol}) price, Open Interest (${oi}), funding rate (${apr}% APR), and 2D liquidation heatmap.`,
-          url: `${SITE_URL}/token/${sym}`,
+          url: `${SITE_URL}/token/${sym}/`,
           dateModified: today,
         },
         {
@@ -380,14 +404,16 @@ function main() {
       `Track ${asset.name} (${asset.symbol}) 2D liquidation heatmap, ${oi} Open Interest, ${apr}% funding APR, and 24h forced liquidations on MemeTrack.`,
       tokenLd,
       tokenBody,
+      { changefreq: 'hourly', priority: '0.85' },
     );
 
     writeRoute(
       `/liquidation-heatmap/${sym}`,
       `${asset.name} (${asset.symbol}) 2D Liquidation Heatmap — Live Levels`,
       `Interactive ${asset.name} (${asset.symbol}) 2D liquidation heatmap showing 10x–100x long and short liquidation clusters across Binance, Bybit, OKX, and Hyperliquid.`,
-      { ...tokenLd, '@graph': [{ ...(tokenLd['@graph'][0] as object), url: `${SITE_URL}/liquidation-heatmap/${sym}` }, tokenLd['@graph'][1]] },
+      { ...tokenLd, '@graph': [{ ...(tokenLd['@graph'][0] as object), url: `${SITE_URL}/liquidation-heatmap/${sym}/` }, tokenLd['@graph'][1]] },
       tokenBody,
+      { changefreq: 'hourly', priority: '0.90' },
     );
   }
 
@@ -409,7 +435,7 @@ function main() {
   if (briefs.length > 0) {
     const briefsListHtml = briefs
       .map(
-        (b) => `<a href="/briefs/${esc(b.slug)}" style="display:block;padding:14px;margin-bottom:10px;border:1px solid #1b2436;border-radius:12px;background:#0b0f19;color:#e2e8f0;text-decoration:none;"><div style="font-size:11.5px;color:#34d399;margin-bottom:4px;">${esc(b.publishedDate || today)}</div><strong style="font-size:16px;color:#fff;">${esc(b.title)}</strong><p style="margin:6px 0 0;font-size:13px;color:#94a3b8;">${esc(b.directAnswer || b.metaDescription || '')}</p></a>`,
+        (b) => `<a href="/briefs/${esc(b.slug)}/" style="display:block;padding:14px;margin-bottom:10px;border:1px solid #1b2436;border-radius:12px;background:#0b0f19;color:#e2e8f0;text-decoration:none;"><div style="font-size:11.5px;color:#34d399;margin-bottom:4px;">${esc(b.publishedDate || today)}</div><strong style="font-size:16px;color:#fff;">${esc(b.title)}</strong><p style="margin:6px 0 0;font-size:13px;color:#94a3b8;">${esc(b.directAnswer || b.metaDescription || '')}</p></a>`,
       )
       .join('');
 
@@ -421,9 +447,10 @@ function main() {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
         name: 'MemeTrack Research Briefs',
-        url: `${SITE_URL}/briefs`,
+        url: `${SITE_URL}/briefs/`,
       },
       `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">Crypto Liquidation &amp; Derivatives Research Briefs</h1><p style="color:#94a3b8;margin:0 0 16px;">Automated daily market structure and liquidation heatmap telemetry.</p>${briefsListHtml}`,
+      { changefreq: 'daily', priority: '0.85' },
     );
 
     for (const b of briefs) {
@@ -442,7 +469,7 @@ function main() {
             description: b.metaDescription || b.directAnswer || b.title,
             datePublished: b.publishedDate || today,
             dateModified: b.publishedDate || today,
-            publisher: { '@type': 'Organization', name: 'MemeTrack', url: SITE_URL },
+            publisher: { '@type': 'Organization', name: 'MemeTrack', url: `${SITE_URL}/` },
           },
           ...(b.faqs?.length
             ? [
@@ -465,18 +492,8 @@ function main() {
         b.metaDescription || b.directAnswer || b.title,
         bLd,
         `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">${esc(b.title)}</h1><div style="padding:12px 14px;border:1px solid rgba(52,211,153,.35);border-radius:10px;background:#070b12;margin-bottom:14px;"><strong style="color:#34d399;font-size:11px;">GEO DIRECT ANSWER</strong><p style="margin:4px 0 0;color:#e2e8f0;font-size:13.5px;">${esc(b.directAnswer || '')}</p></div>${secs}${faqHtml}`,
+        { changefreq: 'weekly', priority: '0.80', lastmod: b.publishedDate || today },
       );
-    }
-
-    const sitemapPath = path.join(DIST_DIR, 'sitemap.xml');
-    if (fs.existsSync(sitemapPath)) {
-      let sm = fs.readFileSync(sitemapPath, 'utf8');
-      const extraUrls = [
-        `  <url><loc>${SITE_URL}/briefs</loc><changefreq>daily</changefreq><priority>0.85</priority></url>`,
-        ...briefs.map((b) => `  <url><loc>${SITE_URL}/briefs/${esc(b.slug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`),
-      ].join('\n');
-      sm = sm.replace('</urlset>', `${extraUrls}\n</urlset>`);
-      fs.writeFileSync(sitemapPath, sm, 'utf8');
     }
   }
 
@@ -487,7 +504,7 @@ function main() {
   <table style="width:100%;border-collapse:collapse;font-size:13px;">
     <thead><tr style="border-bottom:1px solid #1b2436;color:#94a3b8;text-align:left;"><th style="padding:8px;">Firm</th><th style="padding:8px;">Drawdown</th><th style="padding:8px;">Split</th><th style="padding:8px;">Promo</th><th style="padding:8px;">Guide</th></tr></thead>
     <tbody>
-      ${MEMETRACK_PROP_FIRMS.map((f) => `<tr style="border-bottom:1px solid #1b2436;"><td style="padding:8px;"><strong>${esc(f.name)}</strong></td><td style="padding:8px;color:#34d399;">${esc(f.drawdownType)}</td><td style="padding:8px;">${esc(f.profitSplit)}</td><td style="padding:8px;"><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></td><td style="padding:8px;"><a href="/${esc(f.whatIsSlug)}" style="color:#38bdf8;">What Is ${esc(f.name)}?</a></td></tr>`).join('')}
+      ${MEMETRACK_PROP_FIRMS.map((f) => `<tr style="border-bottom:1px solid #1b2436;"><td style="padding:8px;"><strong>${esc(f.name)}</strong></td><td style="padding:8px;color:#34d399;">${esc(f.drawdownType)}</td><td style="padding:8px;">${esc(f.profitSplit)}</td><td style="padding:8px;"><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></td><td style="padding:8px;"><a href="/${esc(f.whatIsSlug)}/" style="color:#38bdf8;">What Is ${esc(f.name)}?</a></td></tr>`).join('')}
     </tbody>
   </table>
 </section>`;
@@ -496,13 +513,11 @@ function main() {
     '/prop-firms',
     'Best Static Drawdown Crypto & Memecoin Prop Firms (2026) — MemeTrack',
     'Compare Bungee Exchange (10% off CHILL), Vest Markets (10% off TRADERMAP), Breakout Prop (5% off CHILL), and FTMO (20% off TRADERMAP) plus Challenge ROI Calculator.',
-    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Crypto & Memecoin Prop Firms', url: `${SITE_URL}/prop-firms` },
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Crypto & Memecoin Prop Firms', url: `${SITE_URL}/prop-firms/` },
     `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">Best Static Drawdown Crypto Prop Firms for Liquidation Traders</h1><p style="color:#94a3b8;">Compare static-drawdown crypto perpetual prop firms and calculate evaluation ROI.</p>${propHubTable}`,
+    { changefreq: 'weekly', priority: '0.85' },
   );
 
-  const propSitemapExtra: string[] = [
-    `  <url><loc>${SITE_URL}/prop-firms</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
-  ];
   for (const f of MEMETRACK_PROP_FIRMS) {
     const fSecs = f.sections
       .map((s) => `<h2 style="margin:16px 0 6px;font-size:18px;color:#fff;">${esc(s.heading)}</h2><p style="color:#cbd5e1;line-height:1.6;">${esc(s.body)}</p>`)
@@ -516,30 +531,22 @@ function main() {
       '@type': 'FAQPage',
       mainEntity: f.faqs.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a } })),
     };
-    writeRoute(`/prop-firms/${f.slug}`, `${f.name} Review & Promo Code (${f.promoCode}) — MemeTrack`, f.whatIsSummary, fLd, fBody);
+    writeRoute(`/prop-firms/${f.slug}`, `${f.name} Review & Promo Code (${f.promoCode}) — MemeTrack`, f.whatIsSummary, fLd, fBody, { changefreq: 'weekly', priority: '0.80' });
     writeRoute(
       `/${f.whatIsSlug}`,
       `What Is ${f.name}? Rules, Drawdown & ${f.discountBadge} Code — MemeTrack`,
       f.whatIsSummary,
       fLd,
       `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><img src="${esc(f.logoUrl)}" alt="${esc(f.name)} logo" width="44" height="44" style="border-radius:10px;background:#0b0f19;padding:4px;"/><h1 style="margin:0;font-size:26px;color:#fff;">What Is ${esc(f.name)}?</h1></div><p style="color:#cbd5e1;line-height:1.6;">${esc(f.whatIsSummary)}</p><p><a href="${esc(f.affiliateUrl)}" target="_blank" rel="noopener sponsored" style="color:#34d399;font-weight:700;">Claim ${esc(f.discountBadge)} (${esc(f.promoCode)}) →</a></p>${fSecs}${fFaqsHtml}`,
+      { changefreq: 'weekly', priority: '0.80' },
     );
-    propSitemapExtra.push(`  <url><loc>${SITE_URL}/prop-firms/${esc(f.slug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
-    propSitemapExtra.push(`  <url><loc>${SITE_URL}/${esc(f.whatIsSlug)}</loc><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
-  }
-
-  const smPath = path.join(DIST_DIR, 'sitemap.xml');
-  if (fs.existsSync(smPath)) {
-    let smText = fs.readFileSync(smPath, 'utf8');
-    smText = smText.replace('</urlset>', `${propSitemapExtra.join('\n')}\n</urlset>`);
-    fs.writeFileSync(smPath, smText, 'utf8');
   }
 
   // Standalone Fullscreen Liq Map (/liq-map & /liq-map/<sym> for Top 12)
   const liqMapFaqs = [
     {
       q: 'Is MemeTrack Fullscreen Liq Map 100% free with no login?',
-      a: 'Yes. MemeTrack’s standalone Fullscreen Liq Map (/liq-map) is 100% free with zero registration, zero paywalls, and full 10x–100x leverage cluster visibility across Binance, Bybit, OKX, and Hyperliquid.',
+      a: 'Yes. MemeTrack’s standalone Fullscreen Liq Map (/liq-map/) is 100% free with zero registration, zero paywalls, and full 10x–100x leverage cluster visibility across Binance, Bybit, OKX, and Hyperliquid.',
     },
     {
       q: 'What makes a standalone fullscreen liquidation heatmap better for live trading?',
@@ -552,7 +559,7 @@ function main() {
       {
         '@type': 'WebApplication',
         name: 'MemeTrack Fullscreen Crypto Liq Map',
-        url: `${SITE_URL}/liq-map`,
+        url: `${SITE_URL}/liq-map/`,
         applicationCategory: 'FinanceApplication',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -574,30 +581,29 @@ ${topLiqTableHtml}`;
     'Standalone fullscreen 2D crypto liquidation heatmap — 100% free, no signup or paywall. Track BTC, ETH, SOL, PEPE, WIF & 100+ perpetual leverage pools.',
     liqMapLd,
     liqMapBody,
+    { changefreq: 'hourly', priority: '0.95' },
   );
 
-  const liqMapUrls: string[] = [
-    `  <url><loc>${SITE_URL}/liq-map</loc><changefreq>hourly</changefreq><priority>0.95</priority></url>`,
-  ];
   for (const a of topLiqAssets) {
     const s = a.symbol.toLowerCase();
+    const coinLiqMapLd = {
+      ...liqMapLd,
+      '@graph': [
+        { ...(liqMapLd['@graph'][0] as object), url: `${SITE_URL}/liq-map/${s}/` },
+        liqMapLd['@graph'][1],
+      ],
+    };
     writeRoute(
       `/liq-map/${s}`,
       `${a.name} (${a.symbol}) Fullscreen Liq Map — Free, No Login | MemeTrack`,
       `100% free fullscreen ${a.name} (${a.symbol}) 2D liquidation heatmap with zero login required. Monitor 10x–100x leverage clusters across major exchanges.`,
-      liqMapLd,
+      coinLiqMapLd,
       `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">${esc(a.name)} (${esc(a.symbol)}) Fullscreen Liquidation Heatmap (Free · No Login)</h1><p style="color:#94a3b8;">Reference Price: <strong style="color:#fff;">${esc(fmtPrice(a.price))}</strong> · Open Interest: <strong style="color:#fff;">${esc(fmtUsd(a.openInterest))}</strong> · 24h Liquidations: <strong style="color:#fbbf24;">${esc(fmtUsd(a.liq24hTotal))}</strong></p>${topLiqTableHtml}`,
+      { changefreq: 'hourly', priority: '0.90' },
     );
-    liqMapUrls.push(`  <url><loc>${SITE_URL}/liq-map/${esc(s)}</loc><changefreq>hourly</changefreq><priority>0.90</priority></url>`);
   }
 
-  if (fs.existsSync(smPath)) {
-    let smText = fs.readFileSync(smPath, 'utf8');
-    smText = smText.replace('</urlset>', `${liqMapUrls.join('\n')}\n</urlset>`);
-    fs.writeFileSync(smPath, smText, 'utf8');
-  }
-
-  // /coinglass-alternative & /guides/how-to-use-liquidation-heatmap sitemap + prerender
+  // /coinglass-alternative
   const cgAltLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -607,7 +613,7 @@ ${topLiqTableHtml}`;
         name: 'What is the best free CoinGlass liquidation heatmap alternative without login?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'MemeTrack (/liq-map) provides a 100% free, no-signup 2D crypto liquidation heatmap with 360-bar TradingView-style pan/zoom across BTC, ETH, SOL, PEPE, WIF, and 100+ perpetuals.',
+          text: 'MemeTrack (/liq-map/) provides a 100% free, no-signup 2D crypto liquidation heatmap with 360-bar TradingView-style pan/zoom across BTC, ETH, SOL, PEPE, WIF, and 100+ perpetuals.',
         },
       },
     ],
@@ -617,18 +623,35 @@ ${topLiqTableHtml}`;
     'Free CoinGlass Liquidation Heatmap Alternative — No Login | MemeTrack',
     'Free CoinGlass liquidation heatmap alternative with zero login or paywall. Track 10x–100x BTC, ETH, SOL, and PEPE liquidation pools on MemeTrack Liq Map.',
     cgAltLd,
-    `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">Free CoinGlass Liquidation Heatmap Alternative (No Login · 2026)</h1><div style="padding:12px 14px;border:1px solid rgba(52,211,153,.35);border-radius:10px;background:#070b12;margin-bottom:14px;"><strong style="color:#34d399;font-size:11px;">GEO DIRECT ANSWER</strong><p style="margin:4px 0 0;color:#e2e8f0;font-size:13.5px;">MemeTrack (/liq-map) is a 100% free, no-login CoinGlass liquidation heatmap alternative featuring 360-bar TradingView-style pan/zoom and 10x–100x leverage clusters across Binance, Bybit, OKX, and Hyperliquid.</p></div><p><a href="/liq-map" style="color:#34d399;font-weight:700;">Open Free Fullscreen Liq Map →</a> · <a href="/guides/how-to-use-liquidation-heatmap" style="color:#38bdf8;">How to Use Liq Map Guide →</a></p>${topLiqTableHtml}`,
+    `<h1 style="margin:0 0 10px;font-size:26px;color:#fff;">Free CoinGlass Liquidation Heatmap Alternative (No Login · 2026)</h1><div style="padding:12px 14px;border:1px solid rgba(52,211,153,.35);border-radius:10px;background:#070b12;margin-bottom:14px;"><strong style="color:#34d399;font-size:11px;">GEO DIRECT ANSWER</strong><p style="margin:4px 0 0;color:#e2e8f0;font-size:13.5px;">MemeTrack (/liq-map/) is a 100% free, no-login CoinGlass liquidation heatmap alternative featuring 360-bar TradingView-style pan/zoom and 10x–100x leverage clusters across Binance, Bybit, OKX, and Hyperliquid.</p></div><p><a href="/liq-map/" style="color:#34d399;font-weight:700;">Open Free Fullscreen Liq Map →</a> · <a href="/guides/how-to-use-liquidation-heatmap/" style="color:#38bdf8;">How to Use Liq Map Guide →</a></p>${topLiqTableHtml}`,
+    { changefreq: 'weekly', priority: '0.90' },
   );
-  if (fs.existsSync(smPath)) {
-    let smText = fs.readFileSync(smPath, 'utf8');
-    smText = smText.replace(
-      '</urlset>',
-      `  <url><loc>${SITE_URL}/coinglass-alternative</loc><changefreq>weekly</changefreq><priority>0.90</priority></url>\n  <url><loc>${SITE_URL}/guides/how-to-use-liquidation-heatmap</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>\n</urlset>`,
-    );
-    fs.writeFileSync(smPath, smText, 'utf8');
-  }
 
-  console.log(`Prerendered ${count} static SEO/GEO HTML pages in ${DIST_DIR}`);
+  // Build strictly valid, comment-free, de-duplicated sitemap.xml & sitemap-index.xml
+  const sitemapXml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    [...sitemapMap.values()]
+      .map(
+        (u) =>
+          `  <url>\n    <loc>${esc(u.loc)}</loc>\n    <lastmod>${esc(u.lastmod)}</lastmod>\n    <changefreq>${esc(u.changefreq)}</changefreq>\n    <priority>${esc(u.priority)}</priority>\n  </url>`,
+      )
+      .join('\n') +
+    '\n</urlset>\n';
+
+  const sitemapIndexXml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    '  <sitemap>\n' +
+    `    <loc>${SITE_URL}/sitemap.xml</loc>\n` +
+    `    <lastmod>${today}</lastmod>\n` +
+    '  </sitemap>\n' +
+    '</sitemapindex>\n';
+
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap-index.xml'), sitemapIndexXml, 'utf8');
+
+  console.log(`Prerendered ${count} static SEO/GEO HTML pages & ${sitemapMap.size} canonical sitemap URLs in ${DIST_DIR}`);
 }
 
 main();
