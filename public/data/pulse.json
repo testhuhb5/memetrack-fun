@@ -1,12 +1,17 @@
 {
-  "updatedAt": "2026-12-24T13:42:50.361Z",
-  "updatedDate": "2026-12-24",
+  "updatedAt": "2026-12-25T13:36:23.589Z",
+  "updatedDate": "2026-12-25",
   "fearGreed": {
-    "date": "2026-12-24",
-    "value": 13,
+    "date": "2026-12-25",
+    "value": 15,
     "label": "Extreme Fear"
   },
   "fearGreedHistory": [
+    {
+      "date": "2026-12-25",
+      "value": 15,
+      "label": "Extreme Fear"
+    },
     {
       "date": "2026-12-24",
       "value": 13,
@@ -36,94 +41,89 @@
       "date": "2026-12-19",
       "value": 12,
       "label": "Extreme Fear"
-    },
-    {
-      "date": "2026-12-18",
-      "value": 10,
-      "label": "Extreme Fear"
     }
   ],
   "coins": [
     {
       "symbol": "BTC",
       "name": "Bitcoin",
-      "price": 48606,
-      "change24h": 3.5,
+      "price": 49618,
+      "change24h": 2.26,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 27458166306
+      "volume24h": 38760208982
     },
     {
       "symbol": "ETH",
       "name": "Ethereum",
-      "price": 1569.14,
-      "change24h": 4.06,
+      "price": 1586.43,
+      "change24h": 1.16,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 9376844607
+      "volume24h": 12590761177
     },
     {
       "symbol": "SOL",
       "name": "Solana",
-      "price": 60.63,
-      "change24h": 3.47,
+      "price": 61.38,
+      "change24h": 1.28,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 2464669091
+      "volume24h": 3053494945
     },
     {
       "symbol": "PEPE",
       "name": "Pepe",
-      "price": 0.00000391,
-      "change24h": 1.11,
+      "price": 0.00000392,
+      "change24h": 0.17,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 167084426
+      "volume24h": 258573737
     },
     {
       "symbol": "DOGE",
       "name": "Dogecoin",
-      "price": 0.050299,
-      "change24h": 2.54,
+      "price": 0.050256,
+      "change24h": -0.11,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 421157920
+      "volume24h": 538623384
     },
     {
       "symbol": "BONK",
       "name": "Bonk",
-      "price": 0.00000196,
-      "change24h": 2.54,
+      "price": 0.000002,
+      "change24h": 2.02,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 15873867
+      "volume24h": 16876465
     },
     {
       "symbol": "SUI",
       "name": "Sui",
-      "price": 0.579499,
-      "change24h": 3.54,
+      "price": 0.589716,
+      "change24h": 1.7,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 161399231
+      "volume24h": 244145444
     },
     {
       "symbol": "HYPE",
       "name": "Hyperliquid",
-      "price": 69.3,
-      "change24h": 5.33,
+      "price": 69.05,
+      "change24h": -0.4,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 727068036
+      "volume24h": 681897451
     },
     {
       "symbol": "XRP",
       "name": "XRP",
-      "price": 0.79235,
-      "change24h": 4.08,
+      "price": 0.816487,
+      "change24h": 3.04,
       "funding8h": 0.01,
       "aprPct": 10.9,
-      "volume24h": 1808796526
+      "volume24h": 2293907995
     }
   ]
 }
